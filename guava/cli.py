@@ -7,7 +7,12 @@ from pathlib import Path
 import sys
 
 from guava.ast_slicer import ASTSlicer
-from guava.benchmarks import format_markdown_report, run_benchmark
+from guava.benchmarks import (
+    format_10_case_markdown,
+    format_markdown_report,
+    run_10_case_comparison,
+    run_benchmark,
+)
 from guava.compressor import ContextCompressor
 from guava.profiler import TokenProfiler
 
@@ -29,7 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     p_log = sub.add_parser("trim-log", help="Trim repetitive noise from a log file")
     p_log.add_argument("file", type=Path)
 
-    sub.add_parser("benchmark", help="Run before-vs-after token reduction benchmark")
+    p_bench = sub.add_parser("benchmark", help="Run before-vs-after token reduction benchmark")
+    p_bench.add_argument("--cases", type=int, choices=[3, 10], default=3)
 
     args = parser.parse_args(argv)
     profiler = TokenProfiler()
@@ -48,7 +54,10 @@ def main(argv: list[str] | None = None) -> int:
         raw = args.file.read_text(encoding="utf-8")
         print(ContextCompressor().trim_logs(raw))
     elif args.command == "benchmark":
-        print(format_markdown_report(run_benchmark()))
+        if args.cases == 10:
+            print(format_10_case_markdown(run_10_case_comparison()))
+        else:
+            print(format_markdown_report(run_benchmark()))
 
     return 0
 

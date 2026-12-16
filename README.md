@@ -20,18 +20,23 @@ flowchart LR
     P --> T["TokenProfiler<br/>(BPE Count + 4-Bucket Cost)"]
 ```
 
-## Benchmark Results (Verified)
+## Benchmark Results (10-Case Comparison: Without Guava vs. With Guava)
 
-Measured by `python -m guava.cli benchmark` (`heuristic-bpe` backend; supports `tiktoken` & `tree-sitter` via optional extras):
+Measured by `python -m guava.cli benchmark --cases 10` (`heuristic-bpe` backend, `claude-sonnet` pricing preset):
 
-| Optimization Layer | Baseline Tokens | Guava Tokens | Reduction |
-| :--- | ---: | ---: | ---: |
-| AST Symbol Slicing (`billing.py`) | 690 | 245 | **64.5%** |
-| Terminal Log Trimming | 758 | 138 | **81.8%** |
-| 15-Turn Hybrid Memory | 37,200 | 13,489 | **63.7%** |
-| **Total Session** | **38,648** | **13,872** | **64.1%** |
-
-Estimated API cost (`claude-sonnet` preset): `$0.1159` → `$0.0266`.
+| # | Test Case | Without Guava (Tokens) | With Guava (Tokens) | Reduction | Cost Without | Cost With |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Single-Function AST Slice | 690 | 245 | **64.5%** | `$0.00207` | `$0.00047` |
+| 2 | 10-Turn Auth Debugging Chat | 16,595 | 6,540 | **60.6%** | `$0.04978` | `$0.01256` |
+| 3 | Noisy Pytest Log Trimming | 758 | 138 | **81.8%** | `$0.00227` | `$0.00026` |
+| 4 | Verbose Prompt Minification | 72 | 52 | **27.8%** | `$0.00022` | `$0.00010` |
+| 5 | PageRank Repo Map (`guava/`) | 22,187 | 318 | **98.6%** | `$0.06656` | `$0.00061` |
+| 6 | 20-Turn Feature Build Chat | 45,670 | 15,272 | **66.6%** | `$0.13701` | `$0.02932` |
+| 7 | Lazy Tool Schema Loading (20 tools) | 1,763 | 296 | **83.2%** | `$0.00529` | `$0.00057` |
+| 8 | Elided Signature View (`billing.py`) | 690 | 218 | **68.4%** | `$0.00207` | `$0.00042` |
+| 9 | Session Handoff Export (15 turns) | 329 | 82 | **75.1%** | `$0.00099` | `$0.00016` |
+| 10 | End-to-End `GuavaSession` Turn | 2,617 | 725 | **72.3%** | `$0.00785` | `$0.00139` |
+| **All** | **Total Across 10 Cases** | **91,371** | **23,886** | **73.9%** | **`$0.2741`** | **`$0.0459`** |
 
 ## Quickstart
 

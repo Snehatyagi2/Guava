@@ -3,7 +3,7 @@
 import unittest
 
 from guava.ast_slicer import ASTSlicer
-from guava.benchmarks import run_benchmark
+from guava.benchmarks import run_10_case_comparison, run_benchmark
 from guava.compressor import ContextCompressor
 from guava.mcp_server import GuavaMCPServer
 from guava.memory import HybridMemoryManager
@@ -148,6 +148,11 @@ class TestGuavaEngine(unittest.TestCase):
         reg.register({"name": "trim_logs", "description": "Strip ANSI noise from terminal logs"})
         matches = reg.search("AST Python slice")
         self.assertEqual(matches[0]["name"], "slice_ast")
+
+        cases = run_10_case_comparison()
+        self.assertEqual(len(cases), 10)
+        for case in cases:
+            self.assertLess(case.guava_tokens, case.baseline_tokens)
 
 
 if __name__ == "__main__":
