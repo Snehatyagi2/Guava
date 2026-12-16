@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Guava — AI Token Saver",
+  "version": "0.1.0",
+  "description": "Toggleable token-compression overlay ('guava' / 'end') for ChatGPT, Claude, and Gemini.",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Guava Token Saver"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

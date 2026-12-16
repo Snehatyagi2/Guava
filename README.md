@@ -71,4 +71,14 @@ To let Antigravity, Claude Code, or Cursor call Guava's AST slicer, log trimmer,
 }
 ```
 
+## Chrome Extension (ChatGPT, Claude & Gemini Web Overlay)
+Load the Manifest V3 extension in `extension/` for a floating `Guava: ON/OFF` pill with live token counting and one-click prompt minification:
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select the `extension/` folder.
+3. Visit `chatgpt.com`, `claude.ai`, or `gemini.google.com` and type `guava` (or click the pill) to toggle compression; type `end` to turn it off.
+
+## Phase 3 Scale Modules
+- **`guava/repo_graph.py` (`RepoGraph`)**: Cross-file symbol reference graph ranked with **Personalized PageRank** to fit the most relevant elided files into a strict token budget.
+- **`guava/router.py` (`ComplexityRouter`, `LazyToolRegistry`)**: Routes simple queries to fast/local tiers and replaces upfront tool-schema bloat with keyword-searched lazy tool loading.
+
 See [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md) for a deep dive into every algorithm and design trade-off.

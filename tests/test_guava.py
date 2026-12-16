@@ -8,6 +8,8 @@ from guava.compressor import ContextCompressor
 from guava.mcp_server import GuavaMCPServer
 from guava.memory import HybridMemoryManager
 from guava.profiler import PRICING_PRESETS, TokenBreakdown, TokenProfiler
+from guava.repo_graph import RepoGraph
+from guava.router import ComplexityRouter, LazyToolRegistry
 from guava.session import GuavaSession
 
 
@@ -126,6 +128,26 @@ class TestGuavaEngine(unittest.TestCase):
         )
         self.assertFalse(count_resp["result"].get("isError", False))
         server.memory.close()
+
+    def test_repo_graph_pagerank_and_router(self) -> None:
+        graph = RepoGraph()
+        ranked = graph.rank_files("guava", seed_files=["session.py"])
+        self.assertGreater(len(ranked), 0)
+        self.assertEqual(ranked[0].rel_path, "session.py")
+
+        budgeted = graph.build_budgeted_map("guava", seed_files=["session.py"], max_tokens=500)
+        self.assertIn("session.py", budgeted)
+
+        fast = ComplexityRouter.route("Summarize this JSON briefly", code_tokens=50)
+        hard = ComplexityRouter.route("Debug distributed deadlock and refactor architecture", code_tokens=1200)
+        self.assertEqual(fast.tier, "fast")
+        self.assertEqual(hard.tier, "frontier")
+
+        reg = LazyToolRegistry()
+        reg.register({"name": "slice_ast", "description": "Extract AST function slice from Python file"})
+        reg.register({"name": "trim_logs", "description": "Strip ANSI noise from terminal logs"})
+        matches = reg.search("AST Python slice")
+        self.assertEqual(matches[0]["name"], "slice_ast")
 
 
 if __name__ == "__main__":

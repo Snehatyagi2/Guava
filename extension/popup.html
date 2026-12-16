@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Guava Token Saver</title>
+  <style>
+    body {
+      width: 260px;
+      margin: 0;
+      padding: 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+    }
+    h1 { font-size: 15px; margin: 0 0 6px; }
+    p { font-size: 12px; color: #9ca3af; margin: 0 0 12px; line-height: 1.4; }
+    .card {
+      background: #1f2937;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #10b981;
+      color: #06281e;
+    }
+  </style>
+</head>
+<body>
+  <h1>Guava Token Saver</h1>
+  <p>Type <code>guava</code> to enable compression in ChatGPT, Claude, or Gemini, and <code>end</code> to turn it off.</p>
+  <div class="card">
+    <div>Status: <strong id="status">OFF</strong></div>
+    <div>Tokens Saved: <strong id="saved">0</strong></div>
+  </div>
+  <button id="toggle" type="button">Toggle Guava Mode</button>
+  <script src="popup.js"></script>
+</body>
+</html>
