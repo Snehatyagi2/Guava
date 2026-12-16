@@ -39,19 +39,27 @@ class ContextCompressor:
         self.active = active
 
     def handle_toggle(self, message: str) -> tuple[bool, str]:
-        """Detect trigger ('guava') or exit ('end' / 'guava end') and return (is_active, cleaned_msg)."""
+        """Detect trigger ('eat guava' / 'guava') or exit ('stop eating guava' / 'guava end' / 'end')."""
         stripped = message.strip()
         lower = stripped.lower()
 
-        if lower == "end" or lower == f"{self.trigger_word} end" or lower.startswith("end "):
-            self.active = False
-            cleaned = re.sub(rf"^(?:{re.escape(self.trigger_word)}\s+)?end\b[:,.\s]*", "", stripped, flags=re.I)
-            return self.active, cleaned
+        exit_phrases = (
+            "stop eating guava",
+            f"{self.trigger_word} end",
+            "end",
+        )
+        for phrase in exit_phrases:
+            if lower == phrase or lower.startswith(f"{phrase} "):
+                self.active = False
+                cleaned = re.sub(rf"^{re.escape(phrase)}\b[:,.\s]*", "", stripped, flags=re.I)
+                return self.active, cleaned
 
-        if lower == self.trigger_word or lower.startswith(f"{self.trigger_word} "):
-            self.active = True
-            cleaned = re.sub(rf"^{re.escape(self.trigger_word)}\b[:,.\s]*", "", stripped, flags=re.I)
-            return self.active, cleaned
+        start_phrases = (f"eat {self.trigger_word}", self.trigger_word)
+        for phrase in start_phrases:
+            if lower == phrase or lower.startswith(f"{phrase} "):
+                self.active = True
+                cleaned = re.sub(rf"^{re.escape(phrase)}\b[:,.\s]*", "", stripped, flags=re.I)
+                return self.active, cleaned
 
         return self.active, stripped
 

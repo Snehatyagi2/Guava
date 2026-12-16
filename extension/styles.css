@@ -15,7 +15,13 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
+  user-select: none;
+  cursor: grab;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#guava-pill.dragging {
+  cursor: grabbing;
 }
 
 #guava-pill.active {
@@ -44,10 +50,11 @@
   justify-content: center;
 }
 
-#guava-mascot-svg {
+#guava-mascot-img {
   width: 30px;
   height: 30px;
-  overflow: visible;
+  object-fit: contain;
+  display: block;
 }
 
 #guava-mood-badge {
@@ -130,18 +137,18 @@
   50% { opacity: 1; transform: scale(1.2) rotate(18deg); }
 }
 
-.guava-anim-saved #guava-body-group {
+.guava-anim-saved #guava-mascot-img {
   transform-origin: center bottom;
   animation: guava-dance 0.65s ease-in-out infinite;
 }
 
-.guava-anim-angry #guava-body-group,
-.guava-anim-confused #guava-body-group {
+.guava-anim-angry #guava-mascot-img,
+.guava-anim-confused #guava-mascot-img {
   transform-origin: center center;
   animation: guava-shake 0.45s ease-in-out infinite;
 }
 
-.guava-anim-sad #guava-body-group {
+.guava-anim-sad #guava-mascot-img {
   transform-origin: center bottom;
   animation: guava-droop 1.4s ease-in-out infinite;
 }

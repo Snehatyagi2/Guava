@@ -8,6 +8,16 @@
     "default_popup": "popup.html",
     "default_title": "Guava Token Saver"
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["sprites/*.png"],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ]
+    }
+  ],
   "content_scripts": [
     {
       "matches": [
