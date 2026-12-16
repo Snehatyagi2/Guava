@@ -86,4 +86,10 @@ Load the Manifest V3 extension in `extension/` for a floating `Guava: ON/OFF` pi
 - **`guava/repo_graph.py` (`RepoGraph`)**: Cross-file symbol reference graph ranked with **Personalized PageRank** to fit the most relevant elided files into a strict token budget.
 - **`guava/router.py` (`ComplexityRouter`, `LazyToolRegistry`)**: Routes simple queries to fast/local tiers and replaces upfront tool-schema bloat with keyword-searched lazy tool loading.
 
+## Phase 4 Animated Guava Mascot (`extension/`)
+The Chrome extension pill now renders a custom animated SVG Guava mascot that reacts live to your token usage:
+- **High Token Usage:** Switches between **Confused (`Running Out...`, 150+ tok)**, **Sad (`Almost Done!`, 350+ tok)**, and **Angry (`Tokens Low!`, 600+ tok)** with shake/droop animations and `!` / steam effects.
+- **Tokens Saved (`Minify`):** Triggers a **Happy Dance (`Tokens Saved!`)** loop with twinkling golden stars and music notes.
+- **Guava ON & Low Usage:** Displays **`All Good!`** with cool sunglasses and stars.
+
 See [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md) for a deep dive into every algorithm and design trade-off.
