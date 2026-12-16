@@ -34,7 +34,7 @@
 
   function findChatInput() {
     return (
-      document.querySelector('textarea#prompt-textarea') ||
+      document.querySelector("#prompt-textarea") ||
       document.querySelector('div[contenteditable="true"][role="textbox"]') ||
       document.querySelector('rich-textarea div[contenteditable="true"]') ||
       document.querySelector("textarea")
@@ -237,9 +237,9 @@
     }
   });
 
-  document.addEventListener("input", async (e) => {
+  async function handleDraftChange(e) {
     const input = findChatInput();
-    if (!input || !input.contains(e.target)) return;
+    if (!input || (e && e.target && !input.contains(e.target) && e.target !== input)) return;
     const raw = getInputText(input);
     const lower = raw.trim().toLowerCase();
     if (lower === "guava" || lower.startsWith("guava ")) {
@@ -254,7 +254,10 @@
       }
     }
     renderState(estimateTokens(raw));
-  });
+  }
+
+  document.addEventListener("input", handleDraftChange);
+  document.addEventListener("keyup", handleDraftChange);
 
   initState();
 })();
