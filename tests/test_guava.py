@@ -76,15 +76,16 @@ class TestGuavaEngine(unittest.TestCase):
         active, _ = comp.handle_toggle("end")
         self.assertFalse(active)
 
-        active, cleaned_eat = comp.handle_toggle("eat guava fix this bug")
+        active, cleaned_lite = comp.handle_toggle("guava lite fix this bug")
         self.assertTrue(active)
-        self.assertEqual(cleaned_eat, "fix this bug")
+        self.assertEqual(comp.intensity, "lite")
+        self.assertEqual(cleaned_lite, "fix this bug")
 
-        active, _ = comp.handle_toggle("stop eating guava")
+        active, _ = comp.handle_toggle("guava end")
         self.assertFalse(active)
         self.assertEqual(comp.output_directive(), "")
 
-        active, cleaned_ultra = comp.handle_toggle("eat guava ultra optimize this")
+        active, cleaned_ultra = comp.handle_toggle("guava ultra optimize this")
         self.assertTrue(active)
         self.assertEqual(comp.intensity, "ultra")
         self.assertEqual(cleaned_ultra, "optimize this")

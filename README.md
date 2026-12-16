@@ -59,13 +59,13 @@ Optional BPE & Tree-sitter extras:
 pip install -e ".[all]"
 ```
 
-## Toggleable Skill & Live MCP Server (`eat guava` / `stop eating guava`)
+## Toggleable Skill & Live MCP Server (`guava` / `guava end`)
 Install Guava across **Antigravity**, **Claude Code**, and **Codex** in one command (like Code Red):
 ```bash
 python scripts/install_agent.py --target all
 ```
-- Type **`eat guava`** or **`guava`** to enable Token-Saver Mode (terse answers, diff-only edits, targeted reads).
-- Type **`stop eating guava`**, **`guava end`**, or **`end`** to restore full, detailed explanations.
+- Type **`guava`** (or `guava lite` / `guava full` / `guava ultra`) to enable Token-Saver Mode (terse answers, diff-only edits, targeted reads).
+- Type **`guava end`** (or `end`) to restore full, detailed explanations.
 
 To let Antigravity, Claude Code, or Cursor call Guava's AST slicer, log trimmer, and memory tools live, register the zero-dependency stdio MCP server:
 ```json

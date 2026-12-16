@@ -256,9 +256,8 @@
     const raw = getInputText(input);
     const lower = raw.trim().toLowerCase();
     if (
-      lower === "stop eating guava" ||
-      lower.startsWith("stop eating guava ") ||
       lower === "guava end" ||
+      lower.startsWith("guava end ") ||
       lower === "end"
     ) {
       if (guavaActive) {
@@ -266,8 +265,6 @@
         await persistState();
       }
     } else if (
-      lower === "eat guava" ||
-      lower.startsWith("eat guava ") ||
       lower === "guava" ||
       lower.startsWith("guava ")
     ) {

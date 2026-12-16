@@ -51,31 +51,25 @@ class ContextCompressor:
         return _OUTPUT_DIRECTIVES[self.intensity] if self.active else ""
 
     def handle_toggle(self, message: str) -> tuple[bool, str]:
-        """Detect trigger ('eat guava [lite|full|ultra]' / 'guava') or exit ('stop eating guava' / 'end')."""
+        """Detect trigger ('guava [lite|full|ultra]') or exit ('guava end' / 'end')."""
         stripped = message.strip()
         lower = stripped.lower()
 
-        exit_phrases = (
-            "stop eating guava",
-            f"{self.trigger_word} end",
-            "end",
-        )
+        exit_phrases = (f"{self.trigger_word} end", "end")
         for phrase in exit_phrases:
             if lower == phrase or lower.startswith(f"{phrase} "):
                 self.active = False
                 cleaned = re.sub(rf"^{re.escape(phrase)}\b[:,.\s]*", "", stripped, flags=re.I)
                 return self.active, cleaned
 
-        start_phrases = (f"eat {self.trigger_word}", self.trigger_word)
-        for phrase in start_phrases:
-            if lower == phrase or lower.startswith(f"{phrase} "):
-                self.active = True
-                cleaned = re.sub(rf"^{re.escape(phrase)}\b[:,.\s]*", "", stripped, flags=re.I)
-                level_match = re.match(r"^(lite|full|ultra)\b[:,.\s]*", cleaned, flags=re.I)
-                if level_match:
-                    self.intensity = level_match.group(1).lower()
-                    cleaned = cleaned[level_match.end():]
-                return self.active, cleaned
+        if lower == self.trigger_word or lower.startswith(f"{self.trigger_word} "):
+            self.active = True
+            cleaned = re.sub(rf"^{re.escape(self.trigger_word)}\b[:,.\s]*", "", stripped, flags=re.I)
+            level_match = re.match(r"^(lite|full|ultra)\b[:,.\s]*", cleaned, flags=re.I)
+            if level_match:
+                self.intensity = level_match.group(1).lower()
+                cleaned = cleaned[level_match.end():]
+            return self.active, cleaned
 
         return self.active, stripped
 
