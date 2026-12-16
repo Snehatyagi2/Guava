@@ -82,6 +82,13 @@ class TestGuavaEngine(unittest.TestCase):
 
         active, _ = comp.handle_toggle("stop eating guava")
         self.assertFalse(active)
+        self.assertEqual(comp.output_directive(), "")
+
+        active, cleaned_ultra = comp.handle_toggle("eat guava ultra optimize this")
+        self.assertTrue(active)
+        self.assertEqual(comp.intensity, "ultra")
+        self.assertEqual(cleaned_ultra, "optimize this")
+        self.assertIn("Guava-Ultra", comp.output_directive())
 
         raw_log = "\n".join(["[DEBUG] heartbeat"] * 30 + ["AssertionError: boom", "Exit code: 1"])
         trimmed = comp.trim_logs(raw_log, max_tail=4)

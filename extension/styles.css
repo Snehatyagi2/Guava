@@ -106,6 +106,11 @@
   color: #06281e;
 }
 
+#guava-brief-btn.brief-on {
+  background: #3b82f6;
+  color: #eff6ff;
+}
+
 #guava-stats {
   color: #9ca3af;
   font-variant-numeric: tabular-nums;

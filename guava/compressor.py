@@ -18,6 +18,13 @@ _ERROR_LINE_RE = re.compile(
 )
 
 
+_OUTPUT_DIRECTIVES: dict[str, str] = {
+    "lite": "[Guava-Lite] No filler, hedging, or intros. Keep normal sentences. Keep code/paths/diffs verbatim.",
+    "full": "[Guava-Full] Drop articles (a/an/the), fillers, transitions. Terse fragments/bullets only. Keep code/paths/diffs verbatim.",
+    "ultra": "[Guava-Ultra] Max telegraphic: fragments, abbrevs (fn/db/cfg), arrows (->). Zero prose. Keep code/paths/diffs verbatim.",
+}
+
+
 @dataclass(frozen=True)
 class PromptPayload:
     """Cache-aligned prompt structure: static prefix first, dynamic context last."""
@@ -32,14 +39,19 @@ class PromptPayload:
 
 
 class ContextCompressor:
-    """Handles toggleable compression ('guava' / 'end'), input minification, and log trimming."""
+    """Handles toggleable compression ('eat guava' / 'end'), intensity levels, minification, and log trimming."""
 
-    def __init__(self, trigger_word: str = "guava", active: bool = False) -> None:
+    def __init__(self, trigger_word: str = "guava", active: bool = False, intensity: str = "full") -> None:
         self.trigger_word = trigger_word.lower()
         self.active = active
+        self.intensity = intensity if intensity in _OUTPUT_DIRECTIVES else "full"
+
+    def output_directive(self) -> str:
+        """Return the active Caveman-inspired output-compression directive."""
+        return _OUTPUT_DIRECTIVES[self.intensity] if self.active else ""
 
     def handle_toggle(self, message: str) -> tuple[bool, str]:
-        """Detect trigger ('eat guava' / 'guava') or exit ('stop eating guava' / 'guava end' / 'end')."""
+        """Detect trigger ('eat guava [lite|full|ultra]' / 'guava') or exit ('stop eating guava' / 'end')."""
         stripped = message.strip()
         lower = stripped.lower()
 
@@ -59,6 +71,10 @@ class ContextCompressor:
             if lower == phrase or lower.startswith(f"{phrase} "):
                 self.active = True
                 cleaned = re.sub(rf"^{re.escape(phrase)}\b[:,.\s]*", "", stripped, flags=re.I)
+                level_match = re.match(r"^(lite|full|ultra)\b[:,.\s]*", cleaned, flags=re.I)
+                if level_match:
+                    self.intensity = level_match.group(1).lower()
+                    cleaned = cleaned[level_match.end():]
                 return self.active, cleaned
 
         return self.active, stripped

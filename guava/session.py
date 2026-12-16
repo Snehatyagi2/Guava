@@ -77,6 +77,9 @@ class GuavaSession:
 
         combined_slices = "\n\n".join(b for b in (code_block, log_block) if b)
         dynamic_memory = self.memory.build_context(query_to_send) if active else self._full_history_text()
+        directive = self.compressor.output_directive()
+        if directive:
+            dynamic_memory = f"{dynamic_memory}\n\n{directive}".strip()
 
         payload = self.compressor.build_cache_aligned_prompt(
             static_system_prompt=self.system_prompt,
