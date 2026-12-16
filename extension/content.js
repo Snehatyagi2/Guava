@@ -9,10 +9,12 @@
   let currentMood = "idle";
 
   const FILLER_REGEXES = [
-    /\b(?:could you please|can you please|would you please|please)\b/gi,
+    /\b(?:could you please|can you please|would you please|would you mind|if you don't mind|kindly|please)\b/gi,
     /\b(?:hi|hello|hey)\s+(?:there|ai|assistant|chatgpt|claude|gemini)[,!.\s]*/gi,
     /\b(?:thank you so much|thanks in advance|thank you|thanks)[!.\s]*$/gim,
-    /\b(?:i would like you to|i want you to)\b/gi,
+    /\b(?:i would like you to|i want you to|i am wondering if you could|can you help me to)\b/gi,
+    /\b(?:it is important to note that|please note that|as a matter of fact|in order to|for the purpose of|at this point in time|due to the fact that)\b/gi,
+    /\b(?:basically|actually|literally|honestly|definitely|really|very)\b/gi,
   ];
 
   function estimateTokens(text) {
@@ -207,19 +209,16 @@
     const raw = getInputText(input);
     if (!raw.trim()) return;
     const before = estimateTokens(raw);
-    let minified = minifyText(raw);
-    if (guavaActive && !minified.startsWith("[Guava")) {
-      minified = `[Guava terse/diff-only mode]\n${minified}`;
-    }
+    const minified = minifyText(raw);
     const after = estimateTokens(minified);
-    const savedNow = Math.max(0, before - after);
-    totalSavedTokens += savedNow;
-    setInputText(input, minified);
-    await persistState();
-    if (savedNow > 0 || guavaActive) {
+    if (after < before) {
+      const savedNow = before - after;
+      totalSavedTokens += savedNow;
+      setInputText(input, minified);
+      await persistState();
       triggerHappyDance(after);
     } else {
-      renderState(after);
+      renderState(before);
     }
   });
 
