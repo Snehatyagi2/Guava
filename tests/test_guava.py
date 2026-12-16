@@ -1,0 +1,132 @@
+"""Unit tests for the Guava token reduction engine."""
+
+import unittest
+
+from guava.ast_slicer import ASTSlicer
+from guava.benchmarks import run_benchmark
+from guava.compressor import ContextCompressor
+from guava.mcp_server import GuavaMCPServer
+from guava.memory import HybridMemoryManager
+from guava.profiler import PRICING_PRESETS, TokenBreakdown, TokenProfiler
+from guava.session import GuavaSession
+
+
+SAMPLE_CODE = """import math
+
+def helper_square(x: int) -> int:
+    return x * x
+
+def compute_hypotenuse(a: int, b: int) -> float:
+    return math.sqrt(helper_square(a) + helper_square(b))
+
+def unrelated_huge_function() -> str:
+    data = [str(i) for i in range(100)]
+    return ",".join(data)
+"""
+
+
+class TestGuavaEngine(unittest.TestCase):
+    def test_profiler_counts_and_cost(self) -> None:
+        profiler = TokenProfiler()
+        self.assertGreater(profiler.count_tokens("def hello_world(): return 42"), 0)
+        breakdown = TokenBreakdown(input_tokens=1000, cached_input_tokens=2000, output_tokens=500)
+        cost = breakdown.estimate_cost_usd(PRICING_PRESETS["claude-sonnet"])
+        self.assertGreater(cost, 0.0)
+
+        timeline = profiler.simulate_quadratic_history(
+            [("q1", "a1"), ("q2", "a2"), ("q3", "a3")],
+            system_prompt_tokens=100,
+        )
+        self.assertEqual(len(timeline), 3)
+        self.assertGreater(timeline[2]["turn_input_tokens"], timeline[0]["turn_input_tokens"])
+
+    def test_ast_slicer_extracts_target_and_helper(self) -> None:
+        slicer = ASTSlicer()
+        res = slicer.slice_symbols(SAMPLE_CODE, target_symbols=["compute_hypotenuse"], file_path="math_utils.py")
+        self.assertIn("compute_hypotenuse", res.symbols_included)
+        self.assertIn("helper_square", res.symbols_included)
+        self.assertNotIn("unrelated_huge_function", res.content)
+        self.assertLess(res.sliced_tokens, res.baseline_tokens)
+
+        elided = slicer.elide_source(SAMPLE_CODE, file_path="math_utils.py")
+        self.assertIn("def compute_hypotenuse(a: int, b: int) -> float: ...", elided)
+        self.assertNotIn("range(100)", elided)
+
+    def test_hybrid_memory_and_bm25_recall(self) -> None:
+        mem = HybridMemoryManager(working_window_size=1)
+        mem.core_state.update(goal="Build Guava", symbols=["ASTSlicer"])
+        mem.add_turn("How does oauth_refresh work?", "oauth_refresh rotates JWT tokens.")
+        mem.add_turn("Let's style the button", "Updated CSS padding.")
+        recalled = mem.recall_archival("oauth_refresh JWT")
+        self.assertEqual(len(recalled), 1)
+        self.assertIn("oauth_refresh", recalled[0]["user"])
+        self.assertIn("GUAVA_HANDOFF", mem.export_handoff())
+        mem.close()
+
+    def test_compressor_toggle_minify_and_logs(self) -> None:
+        comp = ContextCompressor()
+        active, cleaned = comp.handle_toggle("guava Could you please fix ```x = 1``` thanks!")
+        self.assertTrue(active)
+        minified = comp.minify_prompt(cleaned)
+        self.assertIn("```x = 1```", minified)
+        self.assertNotIn("please", minified.lower())
+
+        active, _ = comp.handle_toggle("end")
+        self.assertFalse(active)
+
+        raw_log = "\n".join(["[DEBUG] heartbeat"] * 30 + ["AssertionError: boom", "Exit code: 1"])
+        trimmed = comp.trim_logs(raw_log, max_tail=4)
+        self.assertIn("repeated", trimmed)
+        self.assertIn("AssertionError: boom", trimmed)
+
+    def test_benchmark_achieves_major_reduction(self) -> None:
+        res = run_benchmark(turns_count=15)
+        self.assertGreater(res.ast_reduction_pct, 30.0)
+        self.assertGreater(res.history_reduction_pct, 50.0)
+        self.assertGreater(res.total_reduction_pct, 50.0)
+
+    def test_guava_session_pipeline_toggle(self) -> None:
+        session = GuavaSession(working_window_size=1)
+        session.record_response("Old question about auth", "Old answer about auth")
+        session.record_response("Recent question", "Recent answer")
+
+        raw_log = "\n".join(["[DEBUG] tick"] * 25 + ["AssertionError: failed", "Exit code: 1"])
+        turn = session.prepare_turn(
+            "guava Could you please fix this?",
+            file_path="guava/profiler.py",
+            target_symbols=["TokenBreakdown"],
+            raw_log=raw_log,
+        )
+        self.assertTrue(turn.compression_active)
+        self.assertGreater(turn.tokens_saved, 0)
+        self.assertLess(turn.optimized_tokens, turn.raw_tokens)
+
+        off_turn = session.prepare_turn("end Explain everything in detail")
+        self.assertFalse(off_turn.compression_active)
+        session.close()
+
+    def test_mcp_server_jsonrpc(self) -> None:
+        server = GuavaMCPServer()
+        init_resp = server.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        self.assertIsNotNone(init_resp)
+        self.assertEqual(init_resp["result"]["serverInfo"]["name"], "guava-mcp")
+
+        tools_resp = server.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        tool_names = [t["name"] for t in tools_resp["result"]["tools"]]
+        self.assertIn("guava_slice_file", tool_names)
+        self.assertIn("guava_trim_log", tool_names)
+
+        count_resp = server.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "guava_count_tokens", "arguments": {"text": "hello world"}},
+            }
+        )
+        self.assertFalse(count_resp["result"].get("isError", False))
+        server.memory.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,128 @@
+"""Deterministic prompt minifier, terminal log trimmer, cache-aligned prompt builder, and toggle controller."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+
+_FILLER_PATTERNS = [
+    re.compile(r"\b(?:could you please|can you please|would you please|please)\b", re.I),
+    re.compile(r"\b(?:hi|hello|hey)\s+(?:there|ai|assistant|antigravity)[,!.\s]*", re.I),
+    re.compile(r"\b(?:thank you so much|thanks in advance|thank you|thanks)[!.\s]*", re.I),
+    re.compile(r"\b(?:i would like you to|i want you to)\b", re.I),
+]
+_ANSI_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
+_CODE_FENCE_RE = re.compile(r"(```[\s\S]*?```)", re.M)
+_ERROR_LINE_RE = re.compile(
+    r"(?:error|exception|traceback|failed|assertionerror|exit code|fatal|panic)", re.I
+)
+
+
+@dataclass(frozen=True)
+class PromptPayload:
+    """Cache-aligned prompt structure: static prefix first, dynamic context last."""
+
+    static_prefix: str
+    dynamic_suffix: str
+
+    def render(self) -> str:
+        if not self.dynamic_suffix:
+            return self.static_prefix
+        return f"{self.static_prefix}\n\n{self.dynamic_suffix}"
+
+
+class ContextCompressor:
+    """Handles toggleable compression ('guava' / 'end'), input minification, and log trimming."""
+
+    def __init__(self, trigger_word: str = "guava", active: bool = False) -> None:
+        self.trigger_word = trigger_word.lower()
+        self.active = active
+
+    def handle_toggle(self, message: str) -> tuple[bool, str]:
+        """Detect trigger ('guava') or exit ('end' / 'guava end') and return (is_active, cleaned_msg)."""
+        stripped = message.strip()
+        lower = stripped.lower()
+
+        if lower == "end" or lower == f"{self.trigger_word} end" or lower.startswith("end "):
+            self.active = False
+            cleaned = re.sub(rf"^(?:{re.escape(self.trigger_word)}\s+)?end\b[:,.\s]*", "", stripped, flags=re.I)
+            return self.active, cleaned
+
+        if lower == self.trigger_word or lower.startswith(f"{self.trigger_word} "):
+            self.active = True
+            cleaned = re.sub(rf"^{re.escape(self.trigger_word)}\b[:,.\s]*", "", stripped, flags=re.I)
+            return self.active, cleaned
+
+        return self.active, stripped
+
+    def minify_prompt(self, text: str) -> str:
+        """Strip conversational filler and redundant whitespace while preserving fenced code blocks."""
+        if not text:
+            return ""
+        parts = _CODE_FENCE_RE.split(text)
+        compressed_parts: list[str] = []
+        for idx, part in enumerate(parts):
+            if idx % 2 == 1:  # Inside ```...``` code fence: preserve verbatim
+                compressed_parts.append(part)
+            else:
+                cleaned = part
+                for pat in _FILLER_PATTERNS:
+                    cleaned = pat.sub("", cleaned)
+                cleaned = re.sub(r"[ \t]+", " ", cleaned)
+                cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+                compressed_parts.append(cleaned.strip())
+        return "\n".join(p for p in compressed_parts if p)
+
+    @staticmethod
+    def trim_logs(raw_log: str, max_tail: int = 12) -> str:
+        """Strip ANSI codes, collapse consecutive duplicate lines, and keep key error frames."""
+        cleaned = _ANSI_RE.sub("", raw_log)
+        lines = [ln.rstrip() for ln in cleaned.splitlines() if ln.strip()]
+        if not lines:
+            return ""
+
+        deduped: list[str] = []
+        prev = None
+        repeat_count = 0
+        for ln in lines:
+            if ln == prev:
+                repeat_count += 1
+            else:
+                if repeat_count > 0:
+                    deduped.append(f"... (repeated {repeat_count} more times)")
+                    repeat_count = 0
+                deduped.append(ln)
+                prev = ln
+        if repeat_count > 0:
+            deduped.append(f"... (repeated {repeat_count} more times)")
+
+        if len(deduped) <= max_tail + 6:
+            return "\n".join(deduped)
+
+        error_lines = [ln for ln in deduped[:-max_tail] if _ERROR_LINE_RE.search(ln)]
+        kept_errors = error_lines[:8]
+        omitted = len(deduped) - max_tail - len(kept_errors)
+
+        result: list[str] = []
+        if kept_errors:
+            result.extend(kept_errors)
+        if omitted > 0:
+            result.append(f"... ({omitted} intermediate log lines omitted) ...")
+        result.extend(deduped[-max_tail:])
+        return "\n".join(result)
+
+    @staticmethod
+    def build_cache_aligned_prompt(
+        static_system_prompt: str,
+        tool_summaries: str,
+        dynamic_memory: str,
+        code_slices: str,
+        user_query: str,
+    ) -> PromptPayload:
+        """Place immutable instructions/tools first (prefix-cacheable) and dynamic state last."""
+        static_prefix = static_system_prompt.strip()
+        if tool_summaries.strip():
+            static_prefix = f"{static_prefix}\n\n[TOOLS]\n{tool_summaries.strip()}"
+
+        dynamic_parts = [p.strip() for p in (dynamic_memory, code_slices, f"[USER]\n{user_query.strip()}") if p.strip()]
+        return PromptPayload(static_prefix=static_prefix, dynamic_suffix="\n\n".join(dynamic_parts))

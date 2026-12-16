@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guava-engine"
+version = "0.1.0"
+description = "Token Profiler, AST Context Slicer, Hybrid Memory & Prompt Compression Engine for AI Coding Workflows"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+bpe = ["tiktoken>=0.7.0"]
+ast = ["tree-sitter>=0.23.0", "tree-sitter-python>=0.23.0"]
+dev = ["pytest>=8.0.0"]
+all = ["tiktoken>=0.7.0", "tree-sitter>=0.23.0", "tree-sitter-python>=0.23.0", "pytest>=8.0.0"]
+
+[project.scripts]
+guava = "guava.cli:main"
+guava-mcp = "guava.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["guava*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
