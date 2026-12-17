@@ -43,15 +43,63 @@
   }
 
   function findThinkButton(bar) {
-    if (!bar || typeof bar.querySelectorAll !== "function") return null;
-    const buttons = bar.querySelectorAll("button");
+    const scope = bar && typeof bar.querySelectorAll === "function" ? bar : document;
+    const buttons = scope.querySelectorAll ? scope.querySelectorAll("button") : [];
     for (const btn of buttons) {
       const label = (btn.innerText || btn.textContent || btn.getAttribute?.("aria-label") || "").trim().toLowerCase();
       if (label === "think" || label.includes("think")) {
-        return btn;
+        if (typeof btn.getBoundingClientRect === "function") {
+          const r = btn.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.top > window.innerHeight * 0.35) {
+            return btn;
+          }
+        } else {
+          return btn;
+        }
       }
     }
     return null;
+  }
+
+  function positionOnChatBar() {
+    const input = findChatInput();
+    const bar = findChatBarContainer(input);
+    const petWidth = pet.offsetWidth || 44;
+    const petHeight = pet.offsetHeight || 50;
+    const thinkBtn = findThinkButton(bar) || findThinkButton(document);
+
+    if (thinkBtn && typeof thinkBtn.getBoundingClientRect === "function") {
+      const tRect = thinkBtn.getBoundingClientRect();
+      const barRect = bar && typeof bar.getBoundingClientRect === "function" ? bar.getBoundingClientRect() : null;
+      const anchorTop =
+        barRect && barRect.top >= window.innerHeight * 0.35 && barRect.top <= tRect.top
+          ? barRect.top
+          : tRect.top - 12;
+      const left = Math.min(Math.max(8, tRect.left + (tRect.width - petWidth) / 2), window.innerWidth - petWidth - 8);
+      const top = Math.max(8, anchorTop - petHeight + 4);
+      pet.style.left = `${left}px`;
+      pet.style.top = `${top}px`;
+      pet.style.right = "auto";
+      pet.style.bottom = "auto";
+      return;
+    }
+
+    if (bar && typeof bar.getBoundingClientRect === "function") {
+      const rect = bar.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0 && rect.top >= window.innerHeight * 0.35) {
+        const left = Math.min(Math.max(8, rect.right - petWidth - 115), window.innerWidth - petWidth - 8);
+        const top = Math.max(8, rect.top - petHeight + 4);
+        pet.style.left = `${left}px`;
+        pet.style.top = `${top}px`;
+        pet.style.right = "auto";
+        pet.style.bottom = "auto";
+        return;
+      }
+    }
+    pet.style.right = "120px";
+    pet.style.bottom = "76px";
+    pet.style.left = "auto";
+    pet.style.top = "auto";
   }
 
   function getInputText(el) {
@@ -115,37 +163,6 @@
   const petBtn = document.getElementById("guava-pet-btn");
   const mascotImg = document.getElementById("guava-mascot-img");
   const modeLabel = document.getElementById("guava-mode-label");
-
-  function positionOnChatBar() {
-    const input = findChatInput();
-    const bar = findChatBarContainer(input);
-    if (bar && typeof bar.getBoundingClientRect === "function") {
-      const rect = bar.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const petWidth = pet.offsetWidth || 44;
-        const petHeight = pet.offsetHeight || 50;
-        const thinkBtn = findThinkButton(bar);
-        let left;
-        if (thinkBtn && typeof thinkBtn.getBoundingClientRect === "function") {
-          const tRect = thinkBtn.getBoundingClientRect();
-          left = tRect.left + (tRect.width - petWidth) / 2;
-        } else {
-          left = rect.right - petWidth - 115;
-        }
-        left = Math.min(Math.max(8, left), window.innerWidth - petWidth - 8);
-        const top = Math.max(8, rect.top - petHeight + 4);
-        pet.style.left = `${left}px`;
-        pet.style.top = `${top}px`;
-        pet.style.right = "auto";
-        pet.style.bottom = "auto";
-        return;
-      }
-    }
-    pet.style.right = "120px";
-    pet.style.bottom = "76px";
-    pet.style.left = "auto";
-    pet.style.top = "auto";
-  }
 
   function render() {
     const active = level !== "off";
