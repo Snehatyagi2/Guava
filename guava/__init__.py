@@ -7,13 +7,17 @@ from guava.compressor import ContextCompressor, PromptPayload
 from guava.config import ROCKS, VOICE_LEVELS, GuavaConfig
 from guava.repo_graph import RankedFile, RepoGraph
 from guava.router import ComplexityRouter, LazyToolRegistry, RouteDecision
+from guava.semantic_cache import CacheHit, SemanticCache
 from guava.session import GuavaSession, PreparedTurn
+from guava.telemetry import GenAISpan, TelemetryTracker
 
 __all__ = [
     "ASTSlicer",
+    "CacheHit",
     "ComplexityRouter",
     "ContextCompressor",
     "CoreState",
+    "GenAISpan",
     "GuavaConfig",
     "GuavaSession",
     "HybridMemoryManager",
@@ -25,7 +29,9 @@ __all__ = [
     "RankedFile",
     "RepoGraph",
     "RouteDecision",
+    "SemanticCache",
     "SliceResult",
+    "TelemetryTracker",
     "TokenBreakdown",
     "TokenProfiler",
     "VOICE_LEVELS",

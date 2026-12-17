@@ -37,8 +37,11 @@ def greet_user(name: str) -> str:
     return f"hi {clean}"
 
 def unused_report() -> str:
-    rows = [str(i) for i in range(50)]
-    return "\\n".join(rows)
+    rows = [f"row_{i}_payload_data" for i in range(50)]
+    summary = " | ".join(rows)
+    header = "id,name,status,created_at,updated_at"
+    footer = "total_rows=" + str(len(rows))
+    return "\\n".join([header, summary, footer])
 """
 
 
@@ -177,7 +180,7 @@ class TestUserConfigAndSessionWorkflows(unittest.TestCase):
 
     def test_memory_handoff_roundtrip(self) -> None:
         mem = HybridMemoryManager(working_window_size=1)
-        mem.core_state.update(goal="Test handoff", files=["cli.py"], symbols=["main"])
+        mem.core_state.update(goal="Test handoff", decision="Use ASTSlicer", symbols=["main"])
         mem.add_turn("How does CLI work?", "CLI dispatches subcommands.")
         mem.add_turn("Next task?", "Run tests.")
         handoff = mem.export_handoff()
@@ -279,7 +282,8 @@ class TestUserCLIAndMCPWorkflows(unittest.TestCase):
                     "params": {"name": "nonexistent_tool", "arguments": {}},
                 }
             )
-            self.assertTrue(err_resp["result"].get("isError", False))
+            self.assertIn("error", err_resp)
+            self.assertEqual(err_resp["error"]["code"], -32601)
         finally:
             server.memory.close()
 

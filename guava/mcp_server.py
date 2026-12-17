@@ -78,11 +78,18 @@ _TOOLS: list[dict[str, Any]] = [
 class GuavaMCPServer:
     """Lightweight stdio MCP server exposing Guava tools to Antigravity, Claude Code, and Cursor."""
 
-    def __init__(self, db_path: str | Path = ":memory:") -> None:
+    def __init__(self, db_path: str | Path = ":memory:", workspace_root: str | Path | None = None) -> None:
         self.profiler = TokenProfiler()
         self.slicer = ASTSlicer(profiler=self.profiler)
         self.compressor = ContextCompressor()
         self.memory = HybridMemoryManager(db_path=db_path, profiler=self.profiler)
+        self.workspace_root = Path(workspace_root).resolve() if workspace_root is not None else None
+
+    def _resolve_safe_path(self, raw_path: str) -> Path:
+        candidate = Path(raw_path).resolve()
+        if self.workspace_root is not None and not candidate.is_relative_to(self.workspace_root):
+            raise PermissionError(f"Path '{raw_path}' escapes workspace_root '{self.workspace_root}'")
+        return candidate
 
     def handle_request(self, req: dict[str, Any]) -> dict[str, Any] | None:
         """Process a single JSON-RPC 2.0 MCP request and return a response dict (or None for notifications)."""
@@ -111,11 +118,13 @@ class GuavaMCPServer:
     def _call_tool(self, req_id: Any, name: str, args: dict[str, Any]) -> dict[str, Any]:
         try:
             if name == "guava_slice_file":
-                src = Path(args["file_path"]).read_text(encoding="utf-8")
+                safe_file = self._resolve_safe_path(args["file_path"])
+                src = safe_file.read_text(encoding="utf-8")
                 res = self.slicer.slice_symbols(src, args["symbols"], file_path=args["file_path"])
                 text = f"{res.content}\n\n# Saved {res.reduction_pct}% ({res.baseline_tokens} -> {res.sliced_tokens} tokens)"
             elif name == "guava_repo_map":
-                text = self.slicer.build_repo_map(args["directory"], max_files=int(args.get("max_files", 30)))
+                safe_dir = self._resolve_safe_path(args["directory"])
+                text = self.slicer.build_repo_map(safe_dir, max_files=int(args.get("max_files", 30)))
             elif name == "guava_trim_log":
                 text = self.compressor.trim_logs(args["raw_log"], max_tail=int(args.get("max_tail", 12)))
             elif name == "guava_count_tokens":
@@ -136,6 +145,8 @@ class GuavaMCPServer:
                 return self._err(req_id, -32601, f"Unknown tool: {name}")
 
             return self._ok(req_id, {"content": [{"type": "text", "text": text}]})
+        except PermissionError as exc:
+            return self._err(req_id, -32602, str(exc))
         except Exception as exc:
             return self._ok(req_id, {"isError": True, "content": [{"type": "text", "text": str(exc)}]})
 

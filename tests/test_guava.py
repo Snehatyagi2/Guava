@@ -11,7 +11,9 @@ from guava.memory import HybridMemoryManager
 from guava.profiler import PRICING_PRESETS, TokenBreakdown, TokenProfiler
 from guava.repo_graph import RepoGraph
 from guava.router import ComplexityRouter, LazyToolRegistry
+from guava.semantic_cache import SemanticCache
 from guava.session import GuavaSession
+from guava.telemetry import TelemetryTracker
 
 
 SAMPLE_CODE = """import math
@@ -182,6 +184,39 @@ class TestGuavaEngine(unittest.TestCase):
         self.assertEqual(len(cases), 10)
         for case in cases:
             self.assertLess(case.guava_tokens, case.baseline_tokens)
+
+    def test_v2_semantic_cache_telemetry_and_mcp_sandbox(self) -> None:
+        cache = SemanticCache(similarity_threshold=0.80)
+        cache.store("How to index PostgreSQL orders table", "Use CREATE INDEX CONCURRENTLY", model="sonnet")
+        exact = cache.lookup("How to index PostgreSQL orders table", model="sonnet")
+        self.assertIsNotNone(exact)
+        self.assertEqual(exact.match_type, "exact")
+
+        sem = cache.lookup("How to index PostgreSQL orders", model="sonnet")
+        self.assertIsNotNone(sem)
+        self.assertEqual(sem.match_type, "semantic")
+        self.assertIsNone(cache.lookup("How to index PostgreSQL orders table", model="gpt-4o"))
+        cache.close()
+
+        tracker = TelemetryTracker()
+        tracker.record(model="sonnet", prompt_tokens=100, completion_tokens=20, tokens_saved=80, cache_status="semantic", overhead_ms=4.2)
+        tracker.record(model="sonnet", prompt_tokens=200, completion_tokens=50, tokens_saved=0, cache_status="miss", overhead_ms=11.5)
+        summary = tracker.summary()
+        self.assertEqual(summary["cache_hit_rate"], 50.0)
+        self.assertEqual(summary["tokens_saved"], 80)
+
+        mcp = GuavaMCPServer(workspace_root="guava")
+        blocked = mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 99,
+                "method": "tools/call",
+                "params": {"name": "guava_slice_file", "arguments": {"file_path": "../README.md", "symbols": ["x"]}},
+            }
+        )
+        self.assertIn("error", blocked)
+        self.assertEqual(blocked["error"]["code"], -32602)
+        mcp.memory.close()
 
 
 if __name__ == "__main__":
