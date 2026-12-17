@@ -54,11 +54,24 @@ def install_codex(home: Path) -> list[Path]:
     return [agents_md]
 
 
+def install_cursor(home: Path) -> list[Path]:
+    cursor_rule = home / ".cursor" / "rules" / "guava.mdc"
+    cursor_rule.parent.mkdir(parents=True, exist_ok=True)
+    content = (
+        "---\ndescription: Guava Token-Saver Mode (guava / guava end)\nalwaysApply: true\n---\n\n"
+        + RULE_SRC.read_text(encoding="utf-8")
+        + "\n\n"
+        + SKILL_SRC.read_text(encoding="utf-8")
+    )
+    cursor_rule.write_text(content, encoding="utf-8")
+    return [cursor_rule]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Install Guava triggers for AI coding agents.")
     parser.add_argument(
         "--target",
-        choices=["antigravity", "claude", "codex", "all"],
+        choices=["antigravity", "claude", "codex", "cursor", "all"],
         default="all",
         help="Target AI coding tool",
     )
@@ -72,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
         installed.extend(install_claude(home))
     if args.target in ("codex", "all"):
         installed.extend(install_codex(home))
+    if args.target in ("cursor", "all"):
+        installed.extend(install_cursor(home))
 
     for path in installed:
         print(f"Installed: {path}")

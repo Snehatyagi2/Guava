@@ -169,3 +169,4 @@ assert.equal(briefBtn.textContent, "Reply: OFF");
 assert.ok(!promptBox.innerText.includes("[Reply:"));
 
 console.log("ALL EXTENSION DOM TESTS PASSED");
+process.exit(0);

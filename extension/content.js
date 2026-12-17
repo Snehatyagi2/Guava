@@ -63,13 +63,29 @@
       .join("\n");
   }
 
+  function isVisible(el) {
+    if (!el) return false;
+    if (el.style && el.style.display === "none") return false;
+    if (typeof el.getBoundingClientRect === "function") {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return false;
+    }
+    return true;
+  }
+
   function findChatInput() {
-    return (
-      document.querySelector("#prompt-textarea") ||
-      document.querySelector('div[contenteditable="true"][role="textbox"]') ||
-      document.querySelector('rich-textarea div[contenteditable="true"]') ||
-      document.querySelector("textarea")
-    );
+    const candidates = [
+      document.querySelector('div#prompt-textarea[contenteditable="true"]'),
+      document.querySelector('#prompt-textarea[contenteditable="true"]'),
+      document.querySelector('div[contenteditable="true"][role="textbox"]'),
+      document.querySelector('rich-textarea div[contenteditable="true"]'),
+      document.querySelector("#prompt-textarea"),
+      document.querySelector("textarea"),
+    ];
+    for (const el of candidates) {
+      if (el && isVisible(el)) return el;
+    }
+    return candidates.find(Boolean) || null;
   }
 
   function getInputText(el) {
@@ -340,10 +356,15 @@
     }
   });
 
-  async function handleDraftChange(e) {
+  let lastSyncedText = null;
+
+  async function syncFromEditor() {
     const input = findChatInput();
-    if (!input || (e && e.target && !input.contains(e.target) && e.target !== input)) return;
+    if (!input) return;
     const raw = getInputText(input);
+    if (raw === lastSyncedText) return;
+    lastSyncedText = raw;
+
     const lower = raw.trim().toLowerCase();
     if (lower === "guava end" || lower.startsWith("guava end ") || lower === "end") {
       if (guavaActive) {
@@ -361,11 +382,12 @@
     }
   }
 
-  document.addEventListener("input", handleDraftChange);
-  document.addEventListener("keyup", handleDraftChange);
+  document.addEventListener("input", () => syncFromEditor(), true);
+  document.addEventListener("keyup", () => syncFromEditor(), true);
   document.addEventListener("paste", () => {
-    setTimeout(() => handleDraftChange(), 30);
-  });
+    setTimeout(() => syncFromEditor(), 30);
+  }, true);
+  setInterval(() => syncFromEditor(), 450);
 
   initState();
 })();
