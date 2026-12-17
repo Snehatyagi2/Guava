@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Guava — Caveman Mode</title>
+  <style>
+    body { width: 240px; margin: 0; padding: 14px; font-family: system-ui, sans-serif; background: #111827; color: #f9fafb; }
+    .hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    h1 { font-size: 14px; margin: 0; }
+    p { font-size: 12px; color: #9ca3af; margin: 0 0 10px; line-height: 1.4; }
+    button { width: 100%; padding: 8px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; background: #10b981; color: #06281e; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <img src="sprites/cool.png" width="28" height="28" alt="Guava" />
+    <h1>Guava — Caveman Mode</h1>
+  </div>
+  <p>Click <strong>Guava</strong> on ChatGPT, Claude, or Gemini to pick <strong>Lite / Full / Ultra</strong>, then click <strong>+ Rule</strong> to enforce short replies without altering your prompt.</p>
+  <button id="cycle" type="button">Mode: OFF</button>
+  <script src="popup.js"></script>
+</body>
+</html>

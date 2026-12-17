@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Guava — Caveman Mode",
+  "version": "0.2.0",
+  "description": "Zero-lag Caveman output-compression toggle (Lite / Full / Ultra) for ChatGPT, Claude, and Gemini.",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Guava — Caveman Mode"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["sprites/*.png"],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

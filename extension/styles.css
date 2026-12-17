@@ -1,0 +1,56 @@
+#guava-pill {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2147483647;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 7px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.94);
+  color: #f9fafb;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  user-select: none;
+  cursor: grab;
+}
+
+#guava-pill.dragging {
+  cursor: grabbing;
+}
+
+#guava-pill.active {
+  border-color: #10b981;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+}
+
+#guava-mascot-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+#guava-pill button {
+  cursor: pointer;
+  border: none;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: #374151;
+  color: #f9fafb;
+}
+
+#guava-pill.active #guava-mode-btn {
+  background: #10b981;
+  color: #06281e;
+}
