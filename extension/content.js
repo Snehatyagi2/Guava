@@ -11,9 +11,9 @@
 
   const BRIEF_LEVELS = ["off", "lite", "full", "ultra"];
   const BRIEF_RULES = {
-    lite: "[Reply: no filler/intros; keep sentences; code verbatim]",
-    full: "[Reply: caveman-full; drop articles/filler; bullets/diffs only; code verbatim]",
-    ultra: "[Reply: caveman-ultra; fragments/abbrevs/arrows (->); code verbatim]",
+    lite: "[Reply: concise, no filler; code verbatim]",
+    full: "[Reply: caveman-full, bullets/diffs only; code verbatim]",
+    ultra: "[Reply: caveman-ultra, fragments/arrows (->); code verbatim]",
   };
 
   const FILLER_REGEXES = [
@@ -78,51 +78,48 @@
       sad: "sad.png",
       angry: "angry.png",
     };
-    const file = fileMap[mood] || "cool.png";
-    return chrome.runtime.getURL(`sprites/${file}`);
+    return chrome.runtime.getURL(`sprites/${fileMap[mood] || "cool.png"}`);
   }
 
   function resolveMood(draftTokens) {
-    if (currentMood === "saved") return { mood: "saved", label: "Tokens Saved!" };
-    if (draftTokens >= 600) return { mood: "angry", label: "Tokens Low!" };
-    if (draftTokens >= 350) return { mood: "sad", label: "Almost Done!" };
-    if (draftTokens >= 150) return { mood: "confused", label: "Running Out..." };
-    if (guavaActive) return { mood: "cool", label: "All Good!" };
-    return { mood: "idle", label: "Guava Ready" };
+    if (currentMood === "saved") return { mood: "saved", title: "Tokens Saved!" };
+    if (draftTokens >= 600) return { mood: "angry", title: "Tokens Low! (600+ tokens)" };
+    if (draftTokens >= 350) return { mood: "sad", title: "Almost Done! (350+ tokens)" };
+    if (draftTokens >= 150) return { mood: "confused", title: "Running Out... (150+ tokens)" };
+    if (guavaActive) return { mood: "cool", title: "Guava ON — All Good!" };
+    return { mood: "idle", title: "Guava Ready (drag to move)" };
   }
 
   const pill = document.createElement("div");
   pill.id = "guava-pill";
   pill.innerHTML = `
-    <div id="guava-mascot-wrap">
-      <span id="guava-mood-badge">Guava Ready</span>
+    <div id="guava-mascot-wrap" title="Guava Ready">
       <img id="guava-mascot-img" alt="Guava mascot" />
     </div>
-    <button id="guava-toggle-btn" type="button">Guava: OFF</button>
-    <button id="guava-compress-btn" type="button">Minify</button>
-    <button id="guava-brief-btn" type="button">Brief: OFF</button>
-    <span id="guava-stats">0 tok</span>
+    <button id="guava-toggle-btn" type="button" title="Toggle Guava mode">OFF</button>
+    <button id="guava-compress-btn" type="button" title="Remove filler words from your draft">Optimize</button>
+    <button id="guava-brief-btn" type="button" title="Cycle short-reply mode (OFF / Lite / Full / Ultra)">Reply: OFF</button>
+    <span id="guava-stats">0 tok<span id="guava-saved-badge"></span></span>
   `;
   document.body.appendChild(pill);
 
   const mascotWrap = document.getElementById("guava-mascot-wrap");
   const mascotImg = document.getElementById("guava-mascot-img");
-  const moodBadge = document.getElementById("guava-mood-badge");
   const toggleBtn = document.getElementById("guava-toggle-btn");
   const compressBtn = document.getElementById("guava-compress-btn");
   const briefBtn = document.getElementById("guava-brief-btn");
   const statsSpan = document.getElementById("guava-stats");
 
   function renderState(draftTokens = 0) {
-    const { mood, label } = resolveMood(draftTokens);
+    const { mood, title } = resolveMood(draftTokens);
     pill.className = `${guavaActive ? "active " : ""}mood-${mood}`;
     mascotWrap.className = `guava-anim-${mood}`;
+    mascotWrap.title = title;
     mascotImg.src = getSpriteUrl(mood);
-    moodBadge.textContent = label;
-    toggleBtn.textContent = guavaActive ? "Guava: ON" : "Guava: OFF";
-    briefBtn.textContent = `Brief: ${briefLevel === "off" ? "OFF" : briefLevel[0].toUpperCase() + briefLevel.slice(1)}`;
+    toggleBtn.textContent = guavaActive ? "Guava ON" : "Guava OFF";
+    briefBtn.textContent = `Reply: ${briefLevel === "off" ? "OFF" : briefLevel[0].toUpperCase() + briefLevel.slice(1)}`;
     briefBtn.classList.toggle("brief-on", briefLevel !== "off");
-    statsSpan.textContent = `${draftTokens} tok | saved ${totalSavedTokens}`;
+    statsSpan.innerHTML = `${draftTokens} tok` + (totalSavedTokens > 0 ? `<span id="guava-saved-badge">-${totalSavedTokens}</span>` : "");
   }
 
   function triggerHappyDance(draftTokens) {
@@ -140,31 +137,14 @@
       danceFrameTimer = null;
       currentMood = "idle";
       renderState(estimateTokens(getInputText(findChatInput())));
-    }, 3200);
-  }
-
-  async function persistState() {
-    await chrome.storage.local.set({ guavaActive, totalSavedTokens, briefLevel });
-  }
-
-  async function initState() {
-    const saved = await chrome.storage.local.get(["guavaActive", "totalSavedTokens", "guavaPos", "briefLevel"]);
-    guavaActive = Boolean(saved.guavaActive);
-    totalSavedTokens = Number(saved.totalSavedTokens || 0);
-    if (BRIEF_LEVELS.includes(saved.briefLevel)) briefLevel = saved.briefLevel;
-    if (saved.guavaPos && typeof saved.guavaPos.left === "number" && typeof saved.guavaPos.top === "number") {
-      applyPosition(saved.guavaPos.left, saved.guavaPos.top);
-    }
-    renderState(estimateTokens(getInputText(findChatInput())));
+    }, 3000);
   }
 
   function applyPosition(left, top) {
     const maxLeft = Math.max(0, window.innerWidth - pill.offsetWidth);
     const maxTop = Math.max(0, window.innerHeight - pill.offsetHeight);
-    const clampedLeft = Math.min(Math.max(0, left), maxLeft);
-    const clampedTop = Math.min(Math.max(0, top), maxTop);
-    pill.style.left = `${clampedLeft}px`;
-    pill.style.top = `${clampedTop}px`;
+    pill.style.left = `${Math.min(Math.max(0, left), maxLeft)}px`;
+    pill.style.top = `${Math.min(Math.max(0, top), maxTop)}px`;
     pill.style.right = "auto";
     pill.style.bottom = "auto";
   }
@@ -174,13 +154,7 @@
   pill.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button")) return;
     const rect = pill.getBoundingClientRect();
-    dragState = {
-      startX: e.clientX,
-      startY: e.clientY,
-      origLeft: rect.left,
-      origTop: rect.top,
-      moved: false,
-    };
+    dragState = { startX: e.clientX, startY: e.clientY, origLeft: rect.left, origTop: rect.top, moved: false };
     pill.classList.add("dragging");
     pill.setPointerCapture(e.pointerId);
   });
@@ -199,9 +173,7 @@
     const wasMoved = dragState.moved;
     dragState = null;
     pill.classList.remove("dragging");
-    if (pill.hasPointerCapture(e.pointerId)) {
-      pill.releasePointerCapture(e.pointerId);
-    }
+    if (pill.hasPointerCapture(e.pointerId)) pill.releasePointerCapture(e.pointerId);
     if (wasMoved) {
       const rect = pill.getBoundingClientRect();
       await chrome.storage.local.set({ guavaPos: { left: rect.left, top: rect.top } });
@@ -211,6 +183,21 @@
   pill.addEventListener("pointerup", endDrag);
   pill.addEventListener("pointercancel", endDrag);
 
+  async function persistState() {
+    await chrome.storage.local.set({ guavaActive, totalSavedTokens, briefLevel });
+  }
+
+  async function initState() {
+    const saved = await chrome.storage.local.get(["guavaActive", "totalSavedTokens", "guavaPos", "briefLevel"]);
+    guavaActive = Boolean(saved.guavaActive);
+    totalSavedTokens = Number(saved.totalSavedTokens || 0);
+    if (BRIEF_LEVELS.includes(saved.briefLevel)) briefLevel = saved.briefLevel;
+    if (saved.guavaPos && typeof saved.guavaPos.left === "number" && typeof saved.guavaPos.top === "number") {
+      applyPosition(saved.guavaPos.left, saved.guavaPos.top);
+    }
+    renderState(estimateTokens(getInputText(findChatInput())));
+  }
+
   toggleBtn.addEventListener("click", async () => {
     guavaActive = !guavaActive;
     await persistState();
@@ -218,8 +205,7 @@
   });
 
   briefBtn.addEventListener("click", async () => {
-    const nextIdx = (BRIEF_LEVELS.indexOf(briefLevel) + 1) % BRIEF_LEVELS.length;
-    briefLevel = BRIEF_LEVELS[nextIdx];
+    briefLevel = BRIEF_LEVELS[(BRIEF_LEVELS.indexOf(briefLevel) + 1) % BRIEF_LEVELS.length];
     await persistState();
     const input = findChatInput();
     const raw = getInputText(input);
@@ -236,17 +222,21 @@
     const input = findChatInput();
     const raw = getInputText(input);
     if (!raw.trim()) return;
-    const before = estimateTokens(raw);
-    const minified = minifyText(raw);
-    const after = estimateTokens(minified);
+    // Preserve any [Reply: ...] tag at the end while minifying user prose
+    const replyMatch = raw.match(/(\n*\[Reply:[^\]]+\])$/i);
+    const body = replyMatch ? raw.slice(0, replyMatch.index) : raw;
+    const tag = replyMatch ? replyMatch[1] : "";
+    const before = estimateTokens(body);
+    const minifiedBody = minifyText(body);
+    const after = estimateTokens(minifiedBody);
     if (after < before) {
-      const savedNow = before - after;
-      totalSavedTokens += savedNow;
-      setInputText(input, minified);
+      totalSavedTokens += before - after;
+      const finalDraft = minifiedBody + tag;
+      setInputText(input, finalDraft);
       await persistState();
-      triggerHappyDance(after);
+      triggerHappyDance(estimateTokens(finalDraft));
     } else {
-      renderState(before);
+      renderState(estimateTokens(raw));
     }
   });
 
@@ -255,19 +245,12 @@
     if (!input || (e && e.target && !input.contains(e.target) && e.target !== input)) return;
     const raw = getInputText(input);
     const lower = raw.trim().toLowerCase();
-    if (
-      lower === "guava end" ||
-      lower.startsWith("guava end ") ||
-      lower === "end"
-    ) {
+    if (lower === "guava end" || lower.startsWith("guava end ") || lower === "end") {
       if (guavaActive) {
         guavaActive = false;
         await persistState();
       }
-    } else if (
-      lower === "guava" ||
-      lower.startsWith("guava ")
-    ) {
+    } else if (lower === "guava" || lower.startsWith("guava ")) {
       if (!guavaActive) {
         guavaActive = true;
         await persistState();

@@ -1,20 +1,22 @@
 #guava-pill {
   position: fixed;
-  right: 16px;
-  bottom: 76px;
+  right: 24px;
+  bottom: 24px;
   z-index: 2147483647;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 9px 4px 6px;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.92);
+  background: rgba(17, 24, 39, 0.95);
   color: #f9fafb;
   font-family: system-ui, -apple-system, sans-serif;
-  font-size: 11px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
   user-select: none;
   cursor: grab;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -26,18 +28,18 @@
 
 #guava-pill.active {
   border-color: #10b981;
-  box-shadow: 0 10px 28px rgba(16, 185, 129, 0.28);
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
 }
 
 #guava-pill.mood-angry,
 #guava-pill.mood-sad {
   border-color: #ef4444;
-  box-shadow: 0 10px 28px rgba(239, 68, 68, 0.3);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.28);
 }
 
 #guava-pill.mood-confused {
   border-color: #f59e0b;
-  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.28);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.25);
 }
 
 #guava-mascot-wrap {
@@ -57,48 +59,22 @@
   display: block;
 }
 
-#guava-mood-badge {
-  position: absolute;
-  top: -13px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 1px 5px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
-  background: #1f2937;
-  color: #f9fafb;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  pointer-events: none;
-}
-
-#guava-pill.mood-saved #guava-mood-badge,
-#guava-pill.mood-cool #guava-mood-badge {
-  background: #065f46;
-  color: #a7f3d0;
-}
-
-#guava-pill.mood-angry #guava-mood-badge,
-#guava-pill.mood-sad #guava-mood-badge {
-  background: #991b1b;
-  color: #fecaca;
-}
-
-#guava-pill.mood-confused #guava-mood-badge {
-  background: #92400e;
-  color: #fde68a;
-}
-
 #guava-pill button {
   cursor: pointer;
   border: none;
   border-radius: 999px;
-  padding: 3px 8px;
-  font-size: 10px;
+  padding: 5px 10px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   background: #374151;
   color: #f9fafb;
+  transition: background 0.15s ease;
+}
+
+#guava-pill button:hover {
+  background: #4b5563;
 }
 
 #guava-pill.active #guava-toggle-btn {
@@ -112,34 +88,34 @@
 }
 
 #guava-stats {
-  color: #9ca3af;
+  color: #d1d5db;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* Mascot animations */
+#guava-saved-badge {
+  color: #34d399;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
 @keyframes guava-dance {
   0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-  25% { transform: translateY(-6px) rotate(-8deg) scale(1.06); }
+  25% { transform: translateY(-5px) rotate(-8deg) scale(1.06); }
   50% { transform: translateY(0) rotate(0deg) scale(1); }
-  75% { transform: translateY(-6px) rotate(8deg) scale(1.06); }
+  75% { transform: translateY(-5px) rotate(8deg) scale(1.06); }
 }
 
 @keyframes guava-shake {
   0%, 100% { transform: translateX(0) rotate(0deg); }
-  20% { transform: translateX(-3px) rotate(-4deg); }
-  40% { transform: translateX(3px) rotate(4deg); }
-  60% { transform: translateX(-3px) rotate(-3deg); }
-  80% { transform: translateX(3px) rotate(3deg); }
+  25% { transform: translateX(-2px) rotate(-3deg); }
+  75% { transform: translateX(2px) rotate(3deg); }
 }
 
 @keyframes guava-droop {
   0%, 100% { transform: translateY(0) scaleY(1); }
   50% { transform: translateY(2px) scaleY(0.95); }
-}
-
-@keyframes guava-star-twinkle {
-  0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1.2) rotate(18deg); }
 }
 
 .guava-anim-saved #guava-mascot-img {
@@ -156,9 +132,4 @@
 .guava-anim-sad #guava-mascot-img {
   transform-origin: center bottom;
   animation: guava-droop 1.4s ease-in-out infinite;
-}
-
-.guava-star {
-  transform-origin: center;
-  animation: guava-star-twinkle 0.8s ease-in-out infinite;
 }
