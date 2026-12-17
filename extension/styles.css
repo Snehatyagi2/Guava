@@ -1,56 +1,95 @@
-#guava-pill {
+#guava-pet {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
   z-index: 2147483647;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px 5px 7px;
-  border-radius: 999px;
-  background: rgba(17, 24, 39, 0.94);
-  color: #f9fafb;
+  pointer-events: auto;
+  user-select: none;
   font-family: system-ui, -apple-system, sans-serif;
+}
+
+#guava-board {
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #78350f;
+  border: 2px solid #d97706;
   font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  transform-origin: bottom center;
+  opacity: 0;
+  transform: translateY(8px) scale(0.75);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#guava-pet.show-board #guava-board {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#guava-pet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.9);
+  color: #e5e7eb;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  user-select: none;
-  cursor: grab;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(6px);
 }
 
-#guava-pill.dragging {
-  cursor: grabbing;
-}
-
-#guava-pill.active {
+#guava-pet.active #guava-pet-btn {
   border-color: #10b981;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+  color: #a7f3d0;
 }
 
 #guava-mascot-img {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
   display: block;
+  transform-origin: center bottom;
 }
 
-#guava-pill button {
-  cursor: pointer;
-  border: none;
-  border-radius: 999px;
-  padding: 5px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  background: #374151;
-  color: #f9fafb;
+@keyframes guava-pet-idle {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-2px) scaleY(1.03); }
 }
 
-#guava-pill.active #guava-mode-btn {
-  background: #10b981;
-  color: #06281e;
+@keyframes guava-pet-jump {
+  0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
+  25% { transform: translateY(-9px) translateX(-3px) rotate(-6deg); }
+  50% { transform: translateY(0) translateX(0) rotate(0deg); }
+  75% { transform: translateY(-9px) translateX(3px) rotate(6deg); }
+}
+
+@keyframes guava-pet-celebrate {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-10px) rotate(-10deg) scale(1.1); }
+  50% { transform: translateY(0) rotate(0deg) scale(1); }
+  75% { transform: translateY(-10px) rotate(10deg) scale(1.1); }
+}
+
+#guava-pet.state-idle #guava-mascot-img {
+  animation: guava-pet-idle 2.2s ease-in-out infinite;
+}
+
+#guava-pet.state-active #guava-mascot-img {
+  animation: guava-pet-jump 1.3s ease-in-out infinite;
+}
+
+#guava-pet.state-celebrate #guava-mascot-img {
+  animation: guava-pet-celebrate 0.6s ease-in-out infinite;
 }

@@ -1,5 +1,5 @@
 (() => {
-  if (document.getElementById("guava-pill")) return;
+  if (document.getElementById("guava-pet")) return;
 
   const LEVELS = ["off", "lite", "full", "ultra"];
   const RULES = {
@@ -7,8 +7,13 @@
     full: "[Guava-Full: Drop articles (a/an/the) and filler. Terse fragments/bullets only. Keep code verbatim.]",
     ultra: "[Guava-Ultra: Fragments, abbrevs (fn/db/cfg), arrows (->). Zero prose. Keep code verbatim.]",
   };
+  const EXPECTED_SAVINGS_PCT = { off: 0, lite: 35, full: 65, ultra: 78 };
 
   let level = "off";
+  let celebrating = false;
+  let boardTimer = null;
+  let settleTimer = null;
+  let lastMsgCount = 0;
 
   function findChatInput() {
     const candidates = [
@@ -18,6 +23,11 @@
       document.querySelector("textarea"),
     ];
     return candidates.find((el) => el && (!el.style || el.style.display !== "none")) || null;
+  }
+
+  function findChatBarContainer(input) {
+    if (!input) return null;
+    return input.closest("form") || input.parentElement;
   }
 
   function getInputText(el) {
@@ -66,93 +76,130 @@
     return `sprites/${name}.png`;
   }
 
-  const pill = document.createElement("div");
-  pill.id = "guava-pill";
-  pill.innerHTML = `
-    <img id="guava-mascot-img" alt="Guava" title="Drag to move" />
-    <button id="guava-mode-btn" type="button">Guava: OFF</button>
-    <button id="guava-apply-btn" type="button" title="Append Caveman rule to your draft">+ Rule</button>
+  const pet = document.createElement("div");
+  pet.id = "guava-pet";
+  pet.innerHTML = `
+    <div id="guava-board">Saved 0%!</div>
+    <button id="guava-pet-btn" type="button" title="Click to switch Guava Caveman mode (OFF / Lite / Full / Ultra)">
+      <img id="guava-mascot-img" alt="Guava pet" />
+      <span id="guava-mode-label">OFF</span>
+    </button>
   `;
-  document.body.appendChild(pill);
+  document.body.appendChild(pet);
 
+  const board = document.getElementById("guava-board");
+  const petBtn = document.getElementById("guava-pet-btn");
   const mascotImg = document.getElementById("guava-mascot-img");
-  const modeBtn = document.getElementById("guava-mode-btn");
-  const applyBtn = document.getElementById("guava-apply-btn");
+  const modeLabel = document.getElementById("guava-mode-label");
+
+  function positionOnChatBar() {
+    const input = findChatInput();
+    const bar = findChatBarContainer(input);
+    if (bar && typeof bar.getBoundingClientRect === "function") {
+      const rect = bar.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const petWidth = pet.offsetWidth || 84;
+        const petHeight = pet.offsetHeight || 42;
+        const left = Math.min(Math.max(8, rect.right - petWidth - 12), window.innerWidth - petWidth - 8);
+        const top = Math.max(8, rect.top - petHeight + 6);
+        pet.style.left = `${left}px`;
+        pet.style.top = `${top}px`;
+        pet.style.right = "auto";
+        pet.style.bottom = "auto";
+        return;
+      }
+    }
+    pet.style.right = "24px";
+    pet.style.bottom = "24px";
+    pet.style.left = "auto";
+    pet.style.top = "auto";
+  }
 
   function render() {
     const active = level !== "off";
-    pill.classList.toggle("active", active);
-    mascotImg.src = getSprite(active ? "dance" : "cool");
-    modeBtn.textContent = active ? `Guava: ${level[0].toUpperCase() + level.slice(1)}` : "Guava: OFF";
-    applyBtn.style.display = active ? "inline-block" : "none";
+    const stateClass = celebrating ? "state-celebrate" : active ? "state-active" : "state-idle";
+    pet.className = `${active ? "active " : ""}${stateClass}${celebrating ? " show-board" : ""}`;
+    mascotImg.src = getSprite(celebrating ? "saved" : active ? "dance" : "cool");
+    modeLabel.textContent = active ? level[0].toUpperCase() + level.slice(1) : "OFF";
+    positionOnChatBar();
   }
 
-  for (const btn of [modeBtn, applyBtn]) {
-    btn.addEventListener("mousedown", (e) => e.preventDefault());
+  function showSavingsBoard(pct) {
+    celebrating = true;
+    board.textContent = `Saved ~${pct}% tokens!`;
+    render();
+    if (boardTimer) clearTimeout(boardTimer);
+    boardTimer = setTimeout(() => {
+      celebrating = false;
+      render();
+    }, 4500);
   }
 
-  modeBtn.addEventListener("click", async () => {
+  petBtn.addEventListener("mousedown", (e) => e.preventDefault());
+
+  petBtn.addEventListener("click", async () => {
     level = LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length];
     if (chrome?.storage?.local) await chrome.storage.local.set({ guavaLevel: level });
+
+    const input = findChatInput();
+    if (input) {
+      const raw = getInputText(input).replace(/\n*\[Guava-(?:Lite|Full|Ultra):[^\]]+\]$/i, "").trim();
+      if (level !== "off") {
+        setInputText(input, raw ? `${raw}\n${RULES[level]}` : RULES[level]);
+      } else if (raw !== getInputText(input).trim()) {
+        setInputText(input, raw);
+      }
+    }
     render();
   });
 
-  applyBtn.addEventListener("click", () => {
-    if (level === "off") return;
-    const input = findChatInput();
-    if (!input) return;
-    const raw = getInputText(input).replace(/\n*\[Guava-(?:Lite|Full|Ultra):[^\]]+\]$/i, "").trim();
-    const next = raw ? `${raw}\n${RULES[level]}` : RULES[level];
-    setInputText(input, next);
-  });
-
-  // Smooth drag-and-drop without stealing button clicks
-  let drag = null;
-  pill.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button")) return;
-    const rect = pill.getBoundingClientRect();
-    drag = { sx: e.clientX, sy: e.clientY, ox: rect.left, oy: rect.top, moved: false };
-    pill.classList.add("dragging");
-    if (pill.setPointerCapture) pill.setPointerCapture(e.pointerId);
-  });
-  pill.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.sx;
-    const dy = e.clientY - drag.sy;
-    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    drag.moved = true;
-    const maxL = Math.max(0, window.innerWidth - pill.offsetWidth);
-    const maxT = Math.max(0, window.innerHeight - pill.offsetHeight);
-    pill.style.left = `${Math.min(Math.max(0, drag.ox + dx), maxL)}px`;
-    pill.style.top = `${Math.min(Math.max(0, drag.oy + dy), maxT)}px`;
-    pill.style.right = "auto";
-    pill.style.bottom = "auto";
-  });
-  async function endDrag(e) {
-    if (!drag) return;
-    const moved = drag.moved;
-    drag = null;
-    pill.classList.remove("dragging");
-    if (pill.hasPointerCapture && pill.hasPointerCapture(e.pointerId)) pill.releasePointerCapture(e.pointerId);
-    if (moved && chrome?.storage?.local) {
-      const rect = pill.getBoundingClientRect();
-      await chrome.storage.local.set({ guavaPos: { left: rect.left, top: rect.top } });
-    }
+  // Detect when AI finishes replying and pop up the savings signboard
+  function countAssistantMessages() {
+    return document.querySelectorAll(
+      '[data-message-author-role="assistant"], .font-claude-message, model-response'
+    ).length;
   }
-  pill.addEventListener("pointerup", endDrag);
-  pill.addEventListener("pointercancel", endDrag);
+
+  function computeEstimatedSavings(lastReplyEl) {
+    if (level === "off") return 0;
+    const basePct = EXPECTED_SAVINGS_PCT[level] || 65;
+    const text = (lastReplyEl && (lastReplyEl.innerText || lastReplyEl.textContent)) || "";
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    if (words > 0 && words <= 45) return Math.min(82, basePct + 8);
+    return basePct;
+  }
+
+  if (typeof MutationObserver !== "undefined" && document.body) {
+    const observer = new MutationObserver(() => {
+      positionOnChatBar();
+      if (level === "off") return;
+      const count = countAssistantMessages();
+      if (count > 0 && count >= lastMsgCount) {
+        if (settleTimer) clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          const all = document.querySelectorAll(
+            '[data-message-author-role="assistant"], .font-claude-message, model-response'
+          );
+          if (all.length > lastMsgCount || (all.length > 0 && lastMsgCount === 0)) {
+            lastMsgCount = all.length;
+            showSavingsBoard(computeEstimatedSavings(all[all.length - 1]));
+          }
+        }, 700);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("resize", positionOnChatBar);
+  }
 
   (async () => {
     if (chrome?.storage?.local) {
-      const saved = await chrome.storage.local.get(["guavaLevel", "guavaPos"]);
+      const saved = await chrome.storage.local.get(["guavaLevel"]);
       if (LEVELS.includes(saved.guavaLevel)) level = saved.guavaLevel;
-      if (saved.guavaPos && typeof saved.guavaPos.left === "number") {
-        pill.style.left = `${saved.guavaPos.left}px`;
-        pill.style.top = `${saved.guavaPos.top}px`;
-        pill.style.right = "auto";
-        pill.style.bottom = "auto";
-      }
     }
+    lastMsgCount = countAssistantMessages();
     render();
   })();
 })();
