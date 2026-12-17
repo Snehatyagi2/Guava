@@ -86,19 +86,31 @@
       return;
     }
     el.focus();
-    const sel = window.getSelection();
+    const sel = window.getSelection ? window.getSelection() : null;
     if (sel && document.createRange) {
       const range = document.createRange();
       range.selectNodeContents(el);
       sel.removeAllRanges();
       sel.addRange(range);
-      if (typeof document.execCommand === "function" && document.execCommand("insertText", false, value)) {
-        el.dispatchEvent(new InputEvent("input", { bubbles: true, data: value, inputType: "insertText" }));
-        return;
+      if (typeof document.execCommand === "function") {
+        document.execCommand("insertText", false, value);
       }
     }
-    el.innerText = value;
-    el.dispatchEvent(new InputEvent("input", { bubbles: true, data: value, inputType: "insertText" }));
+    // Verify DOM actually updated (ProseMirror sometimes ignores execCommand when focus shifted)
+    if (getInputText(el).trim() !== value.trim()) {
+      if (typeof el.replaceChildren === "function" && typeof document.createElement === "function") {
+        const lines = value.split("\n").map((line) => {
+          const p = document.createElement("p");
+          p.textContent = line || "\u200B";
+          return p;
+        });
+        el.replaceChildren(...lines);
+      } else {
+        el.innerText = value;
+      }
+    }
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, data: value, inputType: "insertReplacementText" }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
   function getSpriteUrl(mood) {
@@ -119,9 +131,9 @@
 
   function resolveMood(draftTokens) {
     if (currentMood === "saved") return { mood: "saved", drama: "Yay! Saved!" };
-    if (draftTokens >= 400) return { mood: "angry", drama: "Huge! Tokens Low!" };
-    if (draftTokens >= 200) return { mood: "sad", drama: "Heavy Prompt!" };
-    if (draftTokens >= 80) return { mood: "confused", drama: "Whoa, Big Prompt!" };
+    if (draftTokens >= 450) return { mood: "angry", drama: "Huge! Tokens Low!" };
+    if (draftTokens >= 250) return { mood: "sad", drama: "Heavy Prompt!" };
+    if (draftTokens >= 130) return { mood: "confused", drama: "Whoa, Big Prompt!" };
     if (guavaActive) return { mood: "cool", drama: "All Good!" };
     return { mood: "idle", drama: "Ready" };
   }
@@ -256,6 +268,11 @@
     renderState(estimateTokens(getInputText(findChatInput())));
   }
 
+  // Keep focus in the chat editor when clicking pill buttons
+  for (const btn of [toggleBtn, compressBtn, briefBtn]) {
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+  }
+
   toggleBtn.addEventListener("click", async () => {
     guavaActive = !guavaActive;
     await persistState();
@@ -295,14 +312,24 @@
     const minifiedBody = minifyText(body);
     const after = estimateTokens(minifiedBody);
 
-    if (after < before) {
+    if (after < before && minifiedBody.trim() !== body.trim()) {
       const savedNow = before - after;
-      sessionSavedTokens += savedNow;
-      totalSavedTokens += savedNow;
       const finalDraft = minifiedBody + tag;
       setInputText(input, finalDraft);
-      await persistState();
-      triggerHappyDance(estimateTokens(finalDraft));
+      // Only count savings if the DOM text actually updated
+      if (getInputText(findChatInput()).trim() === finalDraft.trim()) {
+        sessionSavedTokens += savedNow;
+        totalSavedTokens += savedNow;
+        await persistState();
+        triggerHappyDance(estimateTokens(finalDraft));
+      } else {
+        statusNotice = "Could not update editor";
+        renderState(before);
+        setTimeout(() => {
+          statusNotice = "";
+          renderState(estimateTokens(getInputText(findChatInput())));
+        }, 1500);
+      }
     } else {
       statusNotice = `${before} tok (already concise)`;
       renderState(before);

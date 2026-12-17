@@ -129,12 +129,12 @@ assert.equal(mascotWrap.className, "guava-anim-idle");
 // 2. Typing a large prompt triggers dramatic reaction + predicted total tokens
 promptBox.innerText =
   "Hi there ChatGPT, your assignment is to conduct a comprehensive investigation into our slow database. " +
-  "Could you please help me in order to optimize this very slow query? ".repeat(6) +
+  "Could you please help me in order to optimize this very slow query? ".repeat(9) +
   "Thank you so much!";
 promptBox.dispatchEvent({ type: "input" });
 await new Promise((r) => setTimeout(r, 10));
 const beforeMatch = statsSpan.textContent.match(/^(\d+) tok \(~(\d+) est\)/);
-assert.ok(beforeMatch && Number(beforeMatch[1]) >= 80 && Number(beforeMatch[2]) > Number(beforeMatch[1]));
+assert.ok(beforeMatch && Number(beforeMatch[1]) >= 130 && Number(beforeMatch[2]) > Number(beforeMatch[1]));
 assert.match(dramaTag.textContent, /Whoa|Heavy|Huge/);
 
 await compressBtn._listeners.click[0]();
@@ -143,6 +143,13 @@ assert.ok(!promptBox.innerText.toLowerCase().includes("could you please"));
 assert.match(statsSpan.textContent, /\(\d+ saved\)/);
 assert.equal(mascotWrap.className, "guava-anim-saved");
 assert.equal(dramaTag.textContent, "Yay! Saved!");
+
+// Clicking Optimize a second time must NOT double-count savings
+const savedAfterFirst = statsSpan.textContent;
+await compressBtn._listeners.click[0]();
+await new Promise((r) => setTimeout(r, 10));
+assert.match(statsSpan.textContent, /already concise/);
+assert.notEqual(savedAfterFirst, "");
 
 // 3. Reply button cycles OFF -> Lite (short) -> Full (proper) -> Ultra (detailed) -> OFF
 await briefBtn._listeners.click[0]();
