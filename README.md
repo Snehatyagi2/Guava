@@ -90,9 +90,14 @@ Load the Manifest V3 extension in `extension/` for a floating `Guava: ON/OFF` pi
 - **`guava/router.py` (`ComplexityRouter`, `LazyToolRegistry`)**: Routes simple queries to fast/local tiers and replaces upfront tool-schema bloat with keyword-searched lazy tool loading.
 
 ## Phase 4 Animated Guava Mascot (`extension/`)
-The Chrome extension pill now renders a custom animated SVG Guava mascot that reacts live to your token usage:
-- **High Token Usage:** Switches between **Confused (`Running Out...`, 150+ tok)**, **Sad (`Almost Done!`, 350+ tok)**, and **Angry (`Tokens Low!`, 600+ tok)** with shake/droop animations and `!` / steam effects.
-- **Tokens Saved (`Minify`):** Triggers a **Happy Dance (`Tokens Saved!`)** loop with twinkling golden stars and music notes.
-- **Guava ON & Low Usage:** Displays **`All Good!`** with cool sunglasses and stars.
+The Chrome extension pill renders animated PNG sprites (`extension/sprites/`) that react live to your prompt size:
+- **Dramatic Token Alerts:** **Confused (`Whoa, Big Prompt!`, 80+ tok)**, **Sad (`Heavy Prompt!`, 200+ tok)**, and **Angry (`Huge! Tokens Low!`, 400+ tok)**.
+- **Happy Dance (`Optimize`):** Triggers **`Yay! Saved!`** alternating `saved.png` and `dance.png` when tokens are reduced.
+- **`Reply` Modes:** `Lite` (<60 words, bullets), `Full` (balanced proper reply), `Ultra` (detailed deep dive).
+
+### Token Prediction & Calculation Logic
+1. **Input Token Count:** Splits the draft into word, punctuation, and newline chunks (`[A-Za-z0-9_]+|[^\s\w]|\n`) and applies a `1.1×` BPE subword multiplier (in Python, `TokenProfiler` uses `tiktoken` `cl100k_base` when installed, or `_SUBWORD_PATTERN`).
+2. **Predicted Total Tokens (`~est`):** Before you hit Send, Guava estimates total turn usage as `draftTokens + max(20, draftTokens × replyMultiplier)` using `0.4×` (`Lite`), `1.2×` (`Full`), `2.5×` (`Ultra`), or `1.5×` (`OFF`).
+3. **Actual Saved Tokens:** Computed deterministically as `beforeTokens - afterTokens` when you click **`Optimize`**.
 
 See [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md) for a deep dive into every algorithm and design trade-off.

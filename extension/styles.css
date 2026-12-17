@@ -44,8 +44,8 @@
 
 #guava-mascot-wrap {
   position: relative;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -53,8 +53,8 @@
 }
 
 #guava-mascot-img {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
   display: block;
 }
@@ -97,30 +97,68 @@
 #guava-saved-badge {
   color: #34d399;
   font-weight: 700;
-  margin-left: 4px;
+  margin-left: 6px;
+}
+
+#guava-drama-tag {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+#guava-pill.mood-confused #guava-drama-tag {
+  background: #92400e;
+  color: #fde68a;
+}
+
+#guava-pill.mood-sad #guava-drama-tag,
+#guava-pill.mood-angry #guava-drama-tag {
+  background: #991b1b;
+  color: #fecaca;
+}
+
+#guava-pill.mood-saved #guava-drama-tag,
+#guava-pill.mood-cool #guava-drama-tag {
+  background: #065f46;
+  color: #a7f3d0;
+}
+
+@keyframes guava-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
 }
 
 @keyframes guava-dance {
   0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-  25% { transform: translateY(-5px) rotate(-8deg) scale(1.06); }
+  25% { transform: translateY(-6px) rotate(-10deg) scale(1.08); }
   50% { transform: translateY(0) rotate(0deg) scale(1); }
-  75% { transform: translateY(-5px) rotate(8deg) scale(1.06); }
+  75% { transform: translateY(-6px) rotate(10deg) scale(1.08); }
 }
 
 @keyframes guava-shake {
   0%, 100% { transform: translateX(0) rotate(0deg); }
-  25% { transform: translateX(-2px) rotate(-3deg); }
-  75% { transform: translateX(2px) rotate(3deg); }
+  25% { transform: translateX(-2.5px) rotate(-4deg); }
+  75% { transform: translateX(2.5px) rotate(4deg); }
 }
 
 @keyframes guava-droop {
   0%, 100% { transform: translateY(0) scaleY(1); }
-  50% { transform: translateY(2px) scaleY(0.95); }
+  50% { transform: translateY(2px) scaleY(0.94); }
+}
+
+.guava-anim-idle #guava-mascot-img,
+.guava-anim-cool #guava-mascot-img {
+  animation: guava-float 2.2s ease-in-out infinite;
 }
 
 .guava-anim-saved #guava-mascot-img {
   transform-origin: center bottom;
-  animation: guava-dance 0.65s ease-in-out infinite;
+  animation: guava-dance 0.6s ease-in-out infinite;
 }
 
 .guava-anim-angry #guava-mascot-img,
