@@ -34,32 +34,31 @@
 
 #guava-pet-btn {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 2px 7px 2px 4px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(17, 24, 39, 0.9);
+  gap: 1px;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: #e5e7eb;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
 #guava-pet.active #guava-pet-btn {
-  border-color: #10b981;
-  color: #a7f3d0;
+  color: #34d399;
 }
 
 #guava-mascot-img {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
   transform-origin: center bottom;
 }
 

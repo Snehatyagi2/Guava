@@ -30,9 +30,15 @@ function makeEl(tag, id = "", rect = { left: 200, top: 680, right: 900, width: 7
   return el;
 }
 
-const chatForm = makeEl("form", "chat-form", { left: 200, top: 680, right: 900, width: 700, height: 56 });
+const chatForm = makeEl("div", "chat-bar", { left: 200, top: 680, right: 900, width: 700, height: 56 });
+const thinkBtn = makeEl("button", "think-btn", { left: 740, top: 695, right: 800, width: 60, height: 28 });
+thinkBtn.textContent = "Think";
+chatForm.querySelectorAll = (sel) => (sel === "button" ? [thinkBtn] : []);
 const promptBox = makeEl("div", "prompt-textarea");
+promptBox.parentElement = chatForm;
 const petEl = makeEl("div", "guava-pet");
+petEl.offsetWidth = 44;
+petEl.offsetHeight = 50;
 const boardEl = makeEl("div", "guava-board");
 const petBtn = makeEl("button", "guava-pet-btn");
 const mascotImg = makeEl("img", "guava-mascot-img");
@@ -88,11 +94,11 @@ const sandbox = {
 vm.runInNewContext(fs.readFileSync(new URL("../extension/content.js", import.meta.url), "utf-8"), sandbox);
 await new Promise((r) => setTimeout(r, 15));
 
-// 1. Anchored on top-right of chat bar, idle state initially
+// 1. Anchored directly above Think button on chat bar, idle state initially
 assert.equal(modeLabel.textContent, "OFF");
 assert.ok(petEl.className.includes("state-idle"));
-assert.equal(petEl.style.left, "804px");
-assert.equal(petEl.style.top, "644px");
+assert.equal(petEl.style.left, "748px");
+assert.equal(petEl.style.top, "634px");
 
 // 2. Clicking pet activates Lite -> jumping animation + appends rule
 promptBox.innerText = "Explain React useMemo.";

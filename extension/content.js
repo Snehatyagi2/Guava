@@ -27,7 +27,31 @@
 
   function findChatBarContainer(input) {
     if (!input) return null;
-    return input.closest("form") || input.parentElement;
+    // Walk up to find the actual compact composer pill/bar (not a full-page <form>)
+    let cur = input;
+    let best = input.parentElement || input;
+    for (let i = 0; i < 6 && cur && cur !== document.body; i += 1) {
+      if (typeof cur.getBoundingClientRect === "function") {
+        const r = cur.getBoundingClientRect();
+        if (r.width >= 260 && r.height >= 40 && r.height <= 220) {
+          best = cur;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    return best;
+  }
+
+  function findThinkButton(bar) {
+    if (!bar || typeof bar.querySelectorAll !== "function") return null;
+    const buttons = bar.querySelectorAll("button");
+    for (const btn of buttons) {
+      const label = (btn.innerText || btn.textContent || btn.getAttribute?.("aria-label") || "").trim().toLowerCase();
+      if (label === "think" || label.includes("think")) {
+        return btn;
+      }
+    }
+    return null;
   }
 
   function getInputText(el) {
@@ -98,10 +122,18 @@
     if (bar && typeof bar.getBoundingClientRect === "function") {
       const rect = bar.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        const petWidth = pet.offsetWidth || 84;
-        const petHeight = pet.offsetHeight || 42;
-        const left = Math.min(Math.max(8, rect.right - petWidth - 12), window.innerWidth - petWidth - 8);
-        const top = Math.max(8, rect.top - petHeight + 6);
+        const petWidth = pet.offsetWidth || 44;
+        const petHeight = pet.offsetHeight || 50;
+        const thinkBtn = findThinkButton(bar);
+        let left;
+        if (thinkBtn && typeof thinkBtn.getBoundingClientRect === "function") {
+          const tRect = thinkBtn.getBoundingClientRect();
+          left = tRect.left + (tRect.width - petWidth) / 2;
+        } else {
+          left = rect.right - petWidth - 115;
+        }
+        left = Math.min(Math.max(8, left), window.innerWidth - petWidth - 8);
+        const top = Math.max(8, rect.top - petHeight + 4);
         pet.style.left = `${left}px`;
         pet.style.top = `${top}px`;
         pet.style.right = "auto";
@@ -109,8 +141,8 @@
         return;
       }
     }
-    pet.style.right = "24px";
-    pet.style.bottom = "24px";
+    pet.style.right = "120px";
+    pet.style.bottom = "76px";
     pet.style.left = "auto";
     pet.style.top = "auto";
   }
