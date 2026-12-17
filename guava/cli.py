@@ -1,4 +1,4 @@
-"""Command-line interface for Guava."""
+"""Command-line interface for Guava (Caveman-style rocks: setup, status, on/off, slice, map, trim-log, benchmark)."""
 
 from __future__ import annotations
 
@@ -14,12 +14,24 @@ from guava.benchmarks import (
     run_benchmark,
 )
 from guava.compressor import ContextCompressor
+from guava.config import ROCKS, GuavaConfig
 from guava.profiler import TokenProfiler
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="guava", description="Guava Token Reduction Engine")
+    parser = argparse.ArgumentParser(prog="guava", description="Guava — Pure Caveman-style Token Reduction Engine")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_setup = sub.add_parser("setup", help="Install Guava skill & trigger rules for AI coding agents")
+    p_setup.add_argument("--target", choices=["antigravity", "claude", "codex", "cursor", "all"], default="all")
+
+    sub.add_parser("status", help="Show active Guava modules and voice level")
+
+    p_on = sub.add_parser("on", help="Enable a Guava module")
+    p_on.add_argument("module", choices=list(ROCKS))
+
+    p_off = sub.add_parser("off", help="Disable a Guava module")
+    p_off.add_argument("module", choices=list(ROCKS))
 
     p_prof = sub.add_parser("profile", help="Count tokens in a file")
     p_prof.add_argument("file", type=Path)
@@ -40,7 +52,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     profiler = TokenProfiler()
 
-    if args.command == "profile":
+    if args.command == "setup":
+        from scripts.install_agent import main as install_main
+        return install_main(["--target", args.target])
+    if args.command == "status":
+        print(GuavaConfig.load().format_status())
+    elif args.command == "on":
+        cfg = GuavaConfig.load()
+        cfg.set_rock(args.module, True)
+        cfg.save()
+        print(f"{args.module}: ON")
+    elif args.command == "off":
+        cfg = GuavaConfig.load()
+        cfg.set_rock(args.module, False)
+        cfg.save()
+        print(f"{args.module}: OFF")
+    elif args.command == "profile":
         text = args.file.read_text(encoding="utf-8")
         print(f"tokens={profiler.count_tokens(text)} backend={profiler.backend}")
     elif args.command == "slice":

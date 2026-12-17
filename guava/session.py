@@ -1,4 +1,4 @@
-"""Stateful GuavaSession pipeline combining toggleable compression, AST slicing, memory, and profiling."""
+"""Stateful GuavaSession pipeline (Caveman-aligned: never mutates user prompt, shrinks code/logs/history)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,10 @@ from pathlib import Path
 
 from guava.ast_slicer import ASTSlicer
 from guava.compressor import ContextCompressor, PromptPayload
+from guava.config import GuavaConfig
 from guava.memory import HybridMemoryManager
 from guava.profiler import TokenProfiler
+from guava.router import ComplexityRouter, RouteDecision
 
 
 @dataclass(frozen=True)
@@ -20,10 +22,11 @@ class PreparedTurn:
     raw_tokens: int
     optimized_tokens: int
     tokens_saved: int
+    route: RouteDecision | None = None
 
 
 class GuavaSession:
-    """End-to-end stateful session pipeline for live AI chat and coding workflows."""
+    """End-to-end stateful session pipeline for AI coding agents."""
 
     def __init__(
         self,
@@ -32,7 +35,9 @@ class GuavaSession:
         db_path: str | Path = ":memory:",
         trigger_word: str = "guava",
         working_window_size: int = 2,
+        config: GuavaConfig | None = None,
     ) -> None:
+        self.config = config or GuavaConfig()
         self.system_prompt = system_prompt
         self.tool_summaries = tool_summaries
         self.profiler = TokenProfiler()
@@ -42,7 +47,11 @@ class GuavaSession:
             working_window_size=working_window_size,
             profiler=self.profiler,
         )
-        self.compressor = ContextCompressor(trigger_word=trigger_word, active=False)
+        self.compressor = ContextCompressor(
+            trigger_word=trigger_word,
+            active=False,
+            intensity=self.config.voice_level,
+        )
 
     def prepare_turn(
         self,
@@ -52,9 +61,13 @@ class GuavaSession:
         target_symbols: list[str] | None = None,
         raw_log: str | None = None,
     ) -> PreparedTurn:
-        """Process a user message, optional source file, and optional log into a cache-aligned payload."""
+        """Process a user turn while keeping the user's prompt untouched (Caveman rule)."""
         active, cleaned_query = self.compressor.handle_toggle(user_message)
-        query_to_send = self.compressor.minify_prompt(cleaned_query) if active else cleaned_query
+        # Per Caveman / Adobe Research: never paraphrase or minify the user's own prompt
+        query_to_send = cleaned_query or user_message
+
+        read_less_on = active and self.config.read_less
+        say_less_on = active and self.config.say_less
 
         code_block = ""
         raw_code_tokens = 0
@@ -62,9 +75,9 @@ class GuavaSession:
             p = Path(file_path)
             src = p.read_text(encoding="utf-8")
             raw_code_tokens = self.profiler.count_tokens(src)
-            if active and target_symbols:
+            if read_less_on and target_symbols:
                 code_block = self.slicer.slice_symbols(src, target_symbols, file_path=str(p)).content
-            elif active:
+            elif read_less_on:
                 code_block = self.slicer.elide_source(src, file_path=str(p))
             else:
                 code_block = src
@@ -73,11 +86,12 @@ class GuavaSession:
         raw_log_tokens = 0
         if raw_log:
             raw_log_tokens = self.profiler.count_tokens(raw_log)
-            log_block = self.compressor.trim_logs(raw_log) if active else raw_log
+            log_block = self.compressor.trim_logs(raw_log) if read_less_on else raw_log
 
         combined_slices = "\n\n".join(b for b in (code_block, log_block) if b)
-        dynamic_memory = self.memory.build_context(query_to_send) if active else self._full_history_text()
-        directive = self.compressor.output_directive()
+        dynamic_memory = self.memory.build_context(query_to_send) if read_less_on else self._full_history_text()
+
+        directive = self.compressor.output_directive() if say_less_on else ""
         if directive:
             dynamic_memory = f"{dynamic_memory}\n\n{directive}".strip()
 
@@ -87,6 +101,12 @@ class GuavaSession:
             dynamic_memory=dynamic_memory,
             code_slices=combined_slices,
             user_query=query_to_send,
+        )
+
+        route = (
+            ComplexityRouter.route(query_to_send, code_tokens=self.profiler.count_tokens(code_block))
+            if self.config.auto
+            else None
         )
 
         raw_total = (
@@ -106,6 +126,7 @@ class GuavaSession:
             raw_tokens=raw_total,
             optimized_tokens=opt_total,
             tokens_saved=saved,
+            route=route,
         )
 
     def record_response(self, user_message: str, assistant_message: str) -> None:

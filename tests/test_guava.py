@@ -5,6 +5,7 @@ import unittest
 from guava.ast_slicer import ASTSlicer
 from guava.benchmarks import run_10_case_comparison, run_benchmark
 from guava.compressor import ContextCompressor
+from guava.config import GuavaConfig
 from guava.mcp_server import GuavaMCPServer
 from guava.memory import HybridMemoryManager
 from guava.profiler import PRICING_PRESETS, TokenBreakdown, TokenProfiler
@@ -85,11 +86,24 @@ class TestGuavaEngine(unittest.TestCase):
         self.assertFalse(active)
         self.assertEqual(comp.output_directive(), "")
 
-        active, cleaned_ultra = comp.handle_toggle("guava ultra optimize this")
+        active, cleaned_ultra = comp.handle_toggle("/ultraguava optimize this")
         self.assertTrue(active)
         self.assertEqual(comp.intensity, "ultra")
         self.assertEqual(cleaned_ultra, "optimize this")
         self.assertIn("Guava-Ultra", comp.output_directive())
+
+        active, cleaned_mega = comp.handle_toggle("/megaguava fix bug")
+        self.assertTrue(active)
+        self.assertEqual(comp.intensity, "mega")
+        self.assertEqual(cleaned_mega, "fix bug")
+
+        active, _ = comp.handle_toggle("stop guava")
+        self.assertFalse(active)
+
+        cfg = GuavaConfig()
+        cfg.set_rock("read_less", False)
+        self.assertFalse(cfg.read_less)
+        self.assertIn("read_less    OFF", cfg.format_status())
 
         raw_log = "\n".join(["[DEBUG] heartbeat"] * 30 + ["AssertionError: boom", "Exit code: 1"])
         trimmed = comp.trim_logs(raw_log, max_tail=4)

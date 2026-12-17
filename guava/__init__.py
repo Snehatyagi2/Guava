@@ -1,9 +1,10 @@
-"""Guava: Token Profiler, AST Context Slicer, Hybrid Memory, and Compression Engine."""
+"""Guava: Pure Caveman-style Token Reduction Engine."""
 
 from guava.profiler import ModelPricing, TokenBreakdown, TokenProfiler
 from guava.ast_slicer import ASTSlicer, SliceResult
 from guava.memory import CoreState, HybridMemoryManager
 from guava.compressor import ContextCompressor, PromptPayload
+from guava.config import ROCKS, VOICE_LEVELS, GuavaConfig
 from guava.repo_graph import RankedFile, RepoGraph
 from guava.router import ComplexityRouter, LazyToolRegistry, RouteDecision
 from guava.session import GuavaSession, PreparedTurn
@@ -13,17 +14,20 @@ __all__ = [
     "ComplexityRouter",
     "ContextCompressor",
     "CoreState",
+    "GuavaConfig",
     "GuavaSession",
     "HybridMemoryManager",
     "LazyToolRegistry",
     "ModelPricing",
     "PreparedTurn",
     "PromptPayload",
+    "ROCKS",
     "RankedFile",
     "RepoGraph",
     "RouteDecision",
     "SliceResult",
     "TokenBreakdown",
     "TokenProfiler",
+    "VOICE_LEVELS",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

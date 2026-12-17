@@ -22,6 +22,7 @@ _OUTPUT_DIRECTIVES: dict[str, str] = {
     "lite": "[Guava-Lite] No filler, hedging, or intros. Keep normal sentences. Keep code/paths/diffs verbatim.",
     "full": "[Guava-Full] Drop articles (a/an/the), fillers, transitions. Terse fragments/bullets only. Keep code/paths/diffs verbatim.",
     "ultra": "[Guava-Ultra] Max telegraphic: fragments, abbrevs (fn/db/cfg), arrows (->). Zero prose. Keep code/paths/diffs verbatim.",
+    "mega": "[Guava-Mega] Ultra-dense classical/symbolic compression. Minimal tokens. Keep code/paths/diffs verbatim.",
 }
 
 
@@ -39,7 +40,7 @@ class PromptPayload:
 
 
 class ContextCompressor:
-    """Handles toggleable compression ('eat guava' / 'end'), intensity levels, minification, and log trimming."""
+    """Caveman-style 'Say less' toggle ('/guava', '/ultraguava', '/megaguava', 'stop guava') + 'Read less' log trimmer."""
 
     def __init__(self, trigger_word: str = "guava", active: bool = False, intensity: str = "full") -> None:
         self.trigger_word = trigger_word.lower()
@@ -47,25 +48,37 @@ class ContextCompressor:
         self.intensity = intensity if intensity in _OUTPUT_DIRECTIVES else "full"
 
     def output_directive(self) -> str:
-        """Return the active Caveman-inspired output-compression directive."""
+        """Return the active Caveman-style output-compression directive."""
         return _OUTPUT_DIRECTIVES[self.intensity] if self.active else ""
 
     def handle_toggle(self, message: str) -> tuple[bool, str]:
-        """Detect trigger ('guava [lite|full|ultra]') or exit ('guava end' / 'end')."""
+        """Detect Caveman-style triggers (/guava, /ultraguava, /megaguava, guava [level]) and exits (stop guava, guava end, end)."""
         stripped = message.strip()
         lower = stripped.lower()
 
-        exit_phrases = (f"{self.trigger_word} end", "end")
+        exit_phrases = (f"stop {self.trigger_word}", f"{self.trigger_word} end", "end", "/normal")
         for phrase in exit_phrases:
             if lower == phrase or lower.startswith(f"{phrase} "):
                 self.active = False
                 cleaned = re.sub(rf"^{re.escape(phrase)}\b[:,.\s]*", "", stripped, flags=re.I)
                 return self.active, cleaned
 
+        slash_levels = {
+            f"/mega{self.trigger_word}": "mega",
+            f"/ultra{self.trigger_word}": "ultra",
+            f"/{self.trigger_word}": "full",
+        }
+        for cmd, level in slash_levels.items():
+            if lower == cmd or lower.startswith(f"{cmd} "):
+                self.active = True
+                self.intensity = level
+                cleaned = stripped[len(cmd):].lstrip(" :,.-\t")
+                return self.active, cleaned
+
         if lower == self.trigger_word or lower.startswith(f"{self.trigger_word} "):
             self.active = True
             cleaned = re.sub(rf"^{re.escape(self.trigger_word)}\b[:,.\s]*", "", stripped, flags=re.I)
-            level_match = re.match(r"^(lite|full|ultra)\b[:,.\s]*", cleaned, flags=re.I)
+            level_match = re.match(r"^(lite|full|ultra|mega)\b[:,.\s]*", cleaned, flags=re.I)
             if level_match:
                 self.intensity = level_match.group(1).lower()
                 cleaned = cleaned[level_match.end():]
