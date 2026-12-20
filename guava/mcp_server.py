@@ -72,6 +72,18 @@ _TOOLS: list[dict[str, Any]] = [
             "required": ["action"],
         },
     },
+    {
+        "name": "guava_budget_status",
+        "description": "Calculate utilized vs remaining tokens against budget; auto-warns and shifts to Ultra mode when <40% remains.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "utilized_tokens": {"type": "integer", "description": "Tokens used so far in session"},
+                "token_budget": {"type": "integer", "default": 100000},
+            },
+            "required": ["utilized_tokens"],
+        },
+    },
 ]
 
 
@@ -141,6 +153,23 @@ class GuavaMCPServer:
                     text = self.memory.export_handoff()
                 else:
                     return self._err(req_id, -32602, f"Unknown memory action: {action}")
+            elif name == "guava_budget_status":
+                budget = max(1, int(args.get("token_budget", 100_000)))
+                used = max(0, int(args.get("utilized_tokens", 0)))
+                rem = max(0, budget - used)
+                rem_pct = round(rem / budget * 100.0, 2)
+                warn = rem_pct < 40.0
+                text = json.dumps(
+                    {
+                        "token_budget": budget,
+                        "utilized_tokens": used,
+                        "remaining_tokens": rem,
+                        "remaining_pct": rem_pct,
+                        "warning_triggered": warn,
+                        "recommended_mode": "ultra" if warn else "full",
+                        "prompt_for_super_ultra": warn,
+                    }
+                )
             else:
                 return self._err(req_id, -32601, f"Unknown tool: {name}")
 

@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const LEVELS = ["off", "lite", "full", "ultra"];
+  const LEVELS = ["off", "lite", "full", "ultra", "super_ultra"];
   const btn = document.getElementById("cycle");
 
   async function refresh() {

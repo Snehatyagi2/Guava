@@ -1,4 +1,4 @@
-"""Stateful GuavaSession pipeline (Caveman-aligned: never mutates user prompt, shrinks code/logs/history)."""
+"""Stateful GuavaSession pipeline with token-budget tracking and <40% auto-Ultra shift."""
 
 from __future__ import annotations
 
@@ -14,6 +14,19 @@ from guava.router import ComplexityRouter, RouteDecision
 
 
 @dataclass(frozen=True)
+class BudgetStatus:
+    """Tracks utilized vs remaining token budget and <40% threshold warnings."""
+
+    token_budget: int
+    utilized_tokens: int
+    remaining_tokens: int
+    remaining_pct: float
+    warning_triggered: bool
+    active_mode: str
+    warning_message: str = ""
+
+
+@dataclass(frozen=True)
 class PreparedTurn:
     """Result of preparing a user turn through Guava."""
 
@@ -23,6 +36,7 @@ class PreparedTurn:
     optimized_tokens: int
     tokens_saved: int
     route: RouteDecision | None = None
+    budget: BudgetStatus | None = None
 
 
 class GuavaSession:
@@ -52,6 +66,35 @@ class GuavaSession:
             active=False,
             intensity=self.config.voice_level,
         )
+        self.utilized_tokens = 0
+
+    def budget_status(self) -> BudgetStatus:
+        """Calculate utilized/remaining tokens and auto-shift to Ultra when <40% remains."""
+        budget = max(1, self.config.token_budget)
+        remaining = max(0, budget - self.utilized_tokens)
+        remaining_pct = round(remaining / budget * 100.0, 2)
+        warning_triggered = remaining_pct < self.config.warn_below_pct
+        warning_msg = ""
+
+        if warning_triggered:
+            self.compressor.active = True
+            if self.compressor.intensity not in ("ultra", "super_ultra", "mega"):
+                self.compressor.intensity = "ultra"
+            warning_msg = (
+                f"WARNING: Only {remaining_pct:.1f}% token budget left "
+                f"({remaining:,}/{budget:,}). Auto-shifted to {self.compressor.intensity} mode "
+                "(1-2 sentences, code/results only)."
+            )
+
+        return BudgetStatus(
+            token_budget=budget,
+            utilized_tokens=self.utilized_tokens,
+            remaining_tokens=remaining,
+            remaining_pct=remaining_pct,
+            warning_triggered=warning_triggered,
+            active_mode=self.compressor.intensity if self.compressor.active else "off",
+            warning_message=warning_msg,
+        )
 
     def prepare_turn(
         self,
@@ -61,10 +104,14 @@ class GuavaSession:
         target_symbols: list[str] | None = None,
         raw_log: str | None = None,
     ) -> PreparedTurn:
-        """Process a user turn while keeping the user's prompt untouched (Caveman rule)."""
+        """Process a user turn while keeping the user's prompt untouched and enforcing <40% budget shifts."""
         active, cleaned_query = self.compressor.handle_toggle(user_message)
-        # Per Caveman / Adobe Research: never paraphrase or minify the user's own prompt
         query_to_send = cleaned_query or user_message
+
+        # Check budget before building turn; auto-shifts to ultra if <40% left
+        pre_budget = self.budget_status()
+        if pre_budget.warning_triggered:
+            active = True
 
         read_less_on = active and self.config.read_less
         say_less_on = active and self.config.say_less
@@ -119,6 +166,7 @@ class GuavaSession:
         )
         opt_total = self.profiler.count_tokens(payload.render())
         saved = max(0, raw_total - opt_total)
+        self.utilized_tokens += opt_total
 
         return PreparedTurn(
             compression_active=active,
@@ -127,10 +175,12 @@ class GuavaSession:
             optimized_tokens=opt_total,
             tokens_saved=saved,
             route=route,
+            budget=self.budget_status(),
         )
 
     def record_response(self, user_message: str, assistant_message: str) -> None:
-        """Record a completed turn into 3-tier hybrid memory."""
+        """Record a completed turn into 3-tier hybrid memory and count output tokens."""
+        self.utilized_tokens += self.profiler.count_tokens(assistant_message)
         self.memory.add_turn(user_message, assistant_message)
 
     def _full_history_text(self) -> str:

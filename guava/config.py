@@ -7,12 +7,12 @@ import json
 from pathlib import Path
 
 ROCKS = ("say_less", "read_less", "auto", "blocks", "waste_fixes")
-VOICE_LEVELS = ("lite", "full", "ultra", "mega")
+VOICE_LEVELS = ("lite", "full", "ultra", "super_ultra", "mega")
 
 
 @dataclass
 class GuavaConfig:
-    """Stores on/off state for each Guava module and the active voice level."""
+    """Stores on/off state for each Guava module, voice level, and token budget."""
 
     say_less: bool = True
     read_less: bool = True
@@ -20,6 +20,8 @@ class GuavaConfig:
     blocks: bool = True
     waste_fixes: bool = True
     voice_level: str = "full"
+    token_budget: int = 100_000
+    warn_below_pct: float = 40.0
 
     @classmethod
     def default_path(cls) -> Path:
@@ -41,6 +43,8 @@ class GuavaConfig:
                 voice_level=data.get("voice_level", "full")
                 if data.get("voice_level") in VOICE_LEVELS
                 else "full",
+                token_budget=max(1000, int(data.get("token_budget", 100_000))),
+                warn_below_pct=float(data.get("warn_below_pct", 40.0)),
             )
         except Exception:
             return cls()

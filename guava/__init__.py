@@ -8,11 +8,12 @@ from guava.config import ROCKS, VOICE_LEVELS, GuavaConfig
 from guava.repo_graph import RankedFile, RepoGraph
 from guava.router import ComplexityRouter, LazyToolRegistry, RouteDecision
 from guava.semantic_cache import CacheHit, SemanticCache
-from guava.session import GuavaSession, PreparedTurn
+from guava.session import BudgetStatus, GuavaSession, PreparedTurn
 from guava.telemetry import GenAISpan, TelemetryTracker
 
 __all__ = [
     "ASTSlicer",
+    "BudgetStatus",
     "CacheHit",
     "ComplexityRouter",
     "ContextCompressor",

@@ -216,7 +216,38 @@ class TestGuavaEngine(unittest.TestCase):
         )
         self.assertIn("error", blocked)
         self.assertEqual(blocked["error"]["code"], -32602)
+
+        budget_resp = mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 100,
+                "method": "tools/call",
+                "params": {"name": "guava_budget_status", "arguments": {"utilized_tokens": 70000, "token_budget": 100000}},
+            }
+        )
+        budget_data = budget_resp["result"]["content"][0]["text"]
+        self.assertIn('"warning_triggered": true', budget_data)
+        self.assertIn('"recommended_mode": "ultra"', budget_data)
         mcp.memory.close()
+
+    def test_budget_below_40_auto_shifts_to_ultra_and_super_ultra(self) -> None:
+        cfg = GuavaConfig(token_budget=1000, warn_below_pct=40.0)
+        sess = GuavaSession(config=cfg)
+        sess.utilized_tokens = 650  # 35% remaining (<40%)
+        turn = sess.prepare_turn("fix bug in parser")
+        self.assertTrue(turn.compression_active)
+        self.assertIsNotNone(turn.budget)
+        self.assertTrue(turn.budget.warning_triggered)
+        self.assertEqual(turn.budget.active_mode, "ultra")
+        self.assertIn("1-2 sentences", turn.payload.render())
+
+        comp = ContextCompressor()
+        active, cleaned = comp.handle_toggle("/superultraguava patch auth")
+        self.assertTrue(active)
+        self.assertEqual(comp.intensity, "super_ultra")
+        self.assertEqual(cleaned, "patch auth")
+        self.assertIn("Guava-SuperUltra", comp.output_directive())
+        sess.close()
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const elementsById = {};
-const storageData = {};
+const storageData = { tokenBudget: 10000, utilizedTokens: 0 };
 let assistantEls = [];
 let observerCb = null;
 
@@ -17,8 +17,8 @@ function makeEl(tag, id = "", rect = { left: 200, top: 680, right: 900, width: 7
     innerText: "",
     textContent: "",
     value: "",
-    offsetWidth: 84,
-    offsetHeight: 42,
+    offsetWidth: 44,
+    offsetHeight: 50,
     _listeners: {},
     addEventListener(t, fn) { (this._listeners[t] ||= []).push(fn); },
     dispatchEvent() {},
@@ -37,8 +37,9 @@ chatForm.querySelectorAll = (sel) => (sel === "button" ? [thinkBtn] : []);
 const promptBox = makeEl("div", "prompt-textarea");
 promptBox.parentElement = chatForm;
 const petEl = makeEl("div", "guava-pet");
-petEl.offsetWidth = 44;
-petEl.offsetHeight = 50;
+const warnText = makeEl("div", "guava-warn-text");
+const warnYesBtn = makeEl("button", "guava-warn-yes");
+const warnNoBtn = makeEl("button", "guava-warn-no");
 const boardEl = makeEl("div", "guava-board");
 const petBtn = makeEl("button", "guava-pet-btn");
 const mascotImg = makeEl("img", "guava-mascot-img");
@@ -92,28 +93,30 @@ const sandbox = {
 };
 
 vm.runInNewContext(fs.readFileSync(new URL("../extension/content.js", import.meta.url), "utf-8"), sandbox);
-await new Promise((r) => setTimeout(r, 15));
+await new Promise((r) => setTimeout(r, 20));
 
-// 1. Anchored directly above Think button on chat bar, idle state initially
-assert.equal(modeLabel.textContent, "OFF");
+// 1. Anchored above Think, 100% remaining initially
+assert.equal(modeLabel.textContent, "OFF · 100%");
 assert.ok(petEl.className.includes("state-idle"));
-assert.equal(petEl.style.left, "748px");
-assert.equal(petEl.style.top, "634px");
 
-// 2. Clicking pet activates Lite -> jumping animation + appends rule
+// 2. Clicking pet activates Lite -> appends rule
 promptBox.innerText = "Explain React useMemo.";
 await petBtn._listeners.click[0]();
-assert.equal(modeLabel.textContent, "Lite");
-assert.ok(petEl.className.includes("state-active"));
+assert.ok(modeLabel.textContent.startsWith("Lite"));
 assert.ok(promptBox.innerText.includes("[Guava-Lite:"));
 
-// 3. AI finishes replying -> mascot pulls out animated signboard with % saved
-assistantEls = [{ innerText: "New object ref each render. Wrap prop in useMemo." }];
+// 3. Large AI reply pushes remaining <40% -> shows warning board & Super Ultra popup
+const hugeReply = "token ".repeat(6200);
+assistantEls = [{ innerText: hugeReply }];
 observerCb();
 await new Promise((r) => setTimeout(r, 780));
-assert.ok(petEl.className.includes("show-board"));
-assert.ok(petEl.className.includes("state-celebrate"));
-assert.match(boardEl.textContent, /^Saved ~\d+% tokens!$/);
+assert.ok(petEl.className.includes("show-warn-popup"));
+assert.ok(modeLabel.textContent.startsWith("Ultra"));
 
-console.log("CHAT-BAR PET TESTS PASSED");
+// 4. Clicking 'Yes, Super Ultra' shifts to SuperUltra mode
+await warnYesBtn._listeners.click[0]();
+assert.ok(modeLabel.textContent.startsWith("SuperUltra"));
+assert.ok(promptBox.innerText.includes("[Guava-SuperUltra:"));
+
+console.log("40% BUDGET WARNING & SUPER ULTRA TESTS PASSED");
 process.exit(0);

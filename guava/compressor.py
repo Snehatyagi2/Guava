@@ -21,7 +21,8 @@ _ERROR_LINE_RE = re.compile(
 _OUTPUT_DIRECTIVES: dict[str, str] = {
     "lite": "[Guava-Lite] No filler, hedging, or intros. Keep normal sentences. Keep code/paths/diffs verbatim.",
     "full": "[Guava-Full] Drop articles (a/an/the), fillers, transitions. Terse fragments/bullets only. Keep code/paths/diffs verbatim.",
-    "ultra": "[Guava-Ultra] Max telegraphic: fragments, abbrevs (fn/db/cfg), arrows (->). Zero prose. Keep code/paths/diffs verbatim.",
+    "ultra": "[Guava-Ultra] 1-2 sentences max. Zero apologies ('sorry'), intros, or long explanations. Deliver code/results only until asked.",
+    "super_ultra": "[Guava-SuperUltra] STRICT 1-2 sentences max. Zero apologies/fluff/explanations. Code/diffs/results ONLY.",
     "mega": "[Guava-Mega] Ultra-dense classical/symbolic compression. Minimal tokens. Keep code/paths/diffs verbatim.",
 }
 
@@ -64,6 +65,7 @@ class ContextCompressor:
                 return self.active, cleaned
 
         slash_levels = {
+            f"/superultra{self.trigger_word}": "super_ultra",
             f"/mega{self.trigger_word}": "mega",
             f"/ultra{self.trigger_word}": "ultra",
             f"/{self.trigger_word}": "full",
@@ -78,7 +80,7 @@ class ContextCompressor:
         if lower == self.trigger_word or lower.startswith(f"{self.trigger_word} "):
             self.active = True
             cleaned = re.sub(rf"^{re.escape(self.trigger_word)}\b[:,.\s]*", "", stripped, flags=re.I)
-            level_match = re.match(r"^(lite|full|ultra|mega)\b[:,.\s]*", cleaned, flags=re.I)
+            level_match = re.match(r"^(lite|full|super_ultra|ultra|mega)\b[:,.\s]*", cleaned, flags=re.I)
             if level_match:
                 self.intensity = level_match.group(1).lower()
                 cleaned = cleaned[level_match.end():]
