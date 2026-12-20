@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Guava — Caveman Mode",
+  "name": "Guava — AI Token Saver",
   "version": "0.2.0",
-  "description": "Zero-lag Caveman output-compression toggle (Lite / Full / Ultra) for ChatGPT, Claude, and Gemini.",
+  "description": "Zero-lag output-compression pet (Lite / Full / Ultra / SuperUltra) with <40% token budget alerts for ChatGPT, Claude, and Gemini.",
   "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Guava — Caveman Mode"
+    "default_title": "Guava — AI Token Saver"
   },
   "web_accessible_resources": [
     {

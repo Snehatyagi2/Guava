@@ -1,4 +1,4 @@
-"""Guava: Pure Caveman-style Token Reduction Engine."""
+"""Guava: Token Reduction Engine."""
 
 from guava.profiler import ModelPricing, TokenBreakdown, TokenProfiler
 from guava.ast_slicer import ASTSlicer, SliceResult

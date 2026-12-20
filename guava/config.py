@@ -1,4 +1,4 @@
-"""Persistent toggle configuration for Guava's modular 'rocks' (Caveman-style)."""
+"""Persistent toggle configuration for Guava's modular switches."""
 
 from __future__ import annotations
 

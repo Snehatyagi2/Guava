@@ -1,6 +1,6 @@
 ---
 name: guava
-description: Pure Caveman-style Token-Saver Mode for Antigravity, Claude Code, Codex, and Cursor. Activate on "/guava", "/ultraguava", "/superultraguava", "/megaguava", or "guava"; auto-shifts to Ultra when <40% token budget remains; exit on "stop guava" or "guava end".
+description: Token-Saver Mode for Antigravity, Claude Code, Codex, and Cursor. Activate on "/guava", "/ultraguava", "/superultraguava", "/megaguava", or "guava"; auto-shifts to Ultra when <40% token budget remains; exit on "stop guava" or "guava end".
 ---
 
 # Guava — Say Less, Read Less

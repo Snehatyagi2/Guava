@@ -1,4 +1,4 @@
-# Guava — Pure Caveman-Style Token Reduction
+# Guava — Token Reduction Engine & Chat-Bar Pet
 
 **Why use many token when few token do trick.**
 

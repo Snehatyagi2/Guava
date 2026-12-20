@@ -41,7 +41,7 @@ class PromptPayload:
 
 
 class ContextCompressor:
-    """Caveman-style 'Say less' toggle ('/guava', '/ultraguava', '/megaguava', 'stop guava') + 'Read less' log trimmer."""
+    """Guava 'Say less' toggle ('/guava', '/ultraguava', '/megaguava', 'stop guava') + 'Read less' log trimmer."""
 
     def __init__(self, trigger_word: str = "guava", active: bool = False, intensity: str = "full") -> None:
         self.trigger_word = trigger_word.lower()
@@ -49,11 +49,11 @@ class ContextCompressor:
         self.intensity = intensity if intensity in _OUTPUT_DIRECTIVES else "full"
 
     def output_directive(self) -> str:
-        """Return the active Caveman-style output-compression directive."""
+        """Return the active Guava output-compression directive."""
         return _OUTPUT_DIRECTIVES[self.intensity] if self.active else ""
 
     def handle_toggle(self, message: str) -> tuple[bool, str]:
-        """Detect Caveman-style triggers (/guava, /ultraguava, /megaguava, guava [level]) and exits (stop guava, guava end, end)."""
+        """Detect Guava triggers (/guava, /ultraguava, /megaguava, guava [level]) and exits (stop guava, guava end, end)."""
         stripped = message.strip()
         lower = stripped.lower()
 

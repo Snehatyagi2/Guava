@@ -1,4 +1,4 @@
-"""Command-line interface for Guava (Caveman-style rocks: setup, status, on/off, slice, map, trim-log, benchmark)."""
+"""Command-line interface for Guava (setup, status, on/off, slice, map, trim-log, benchmark)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from guava.profiler import TokenProfiler
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="guava", description="Guava — Pure Caveman-style Token Reduction Engine")
+    parser = argparse.ArgumentParser(prog="guava", description="Guava — Token Reduction Engine")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_setup = sub.add_parser("setup", help="Install Guava skill & trigger rules for AI coding agents")
